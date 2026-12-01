@@ -89,4 +89,34 @@ body{background-image:url('https://images.ctfassets.net/zuzzsqg9enty/5m2O1WbdJlc
  .login-shell{min-height:calc(100vh - 58px)!important;padding:18px!important}
 }
 
+
+/* True transparent glass: keep the warehouse photo clearly visible behind panels. */
+.side-navigation{
+ background:rgba(255,255,255,.045)!important;
+ border-color:rgba(255,255,255,.18)!important;
+ backdrop-filter:blur(7px) saturate(125%)!important;
+ -webkit-backdrop-filter:blur(7px) saturate(125%)!important;
+}
+.stat-card,.content-card,.panel,.login-card,
+.app-main .card,.app-main .table-responsive{
+ background:rgba(255,255,255,.045)!important;
+ border:1px solid rgba(255,255,255,.20)!important;
+ box-shadow:0 6px 22px rgba(0,0,0,.07),inset 0 1px 0 rgba(255,255,255,.12)!important;
+ backdrop-filter:blur(7px) saturate(125%)!important;
+ -webkit-backdrop-filter:blur(7px) saturate(125%)!important;
+}
+.side-navigation .nav-link{background:rgba(255,255,255,.025)!important}
+.side-navigation .nav-link:hover,.side-navigation .nav-link.active{background:rgba(255,255,255,.13)!important}
+.side-navigation .side-note{background:rgba(255,255,255,.04)!important}
+.table{--bs-table-bg:transparent!important;--bs-table-hover-bg:rgba(255,255,255,.07)!important}
+.table thead th{background:rgba(255,255,255,.07)!important}
+.table tbody td{background:rgba(255,255,255,.015)!important}
+.form-control,.form-select{
+ background:rgba(255,255,255,.055)!important;
+ border-color:rgba(255,255,255,.24)!important;
+ backdrop-filter:blur(5px)!important;-webkit-backdrop-filter:blur(5px)!important;
+}
+.modal-content{background:rgba(255,255,255,.14)!important;backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important}
+.alert{backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important}
+
 </style></head><body><nav class="navbar navbar-dark"><div class="container-fluid px-3"><a class="navbar-brand" href="index.php"><span class="brand-mark">S</span></a><div class="d-flex align-items-center gap-3"><span class="text-white-50 small"><?=e($_SESSION['username'])?></span><form method="post" action="index.php"><button class="btn btn-sm btn-outline-light" name="logout" value="1">Sign out</button></form></div></div></nav><div class="app-shell"><aside class="side-navigation"><div class="nav-caption">WORKSPACE</div><a class="nav-link" href="index.php"><i class="bi bi-grid-1x2"></i>Dashboard</a><a class="nav-link" href="products.php"><i class="bi bi-box-seam"></i>Products &amp; inventory</a><a class="nav-link active" href="sales.php"><i class="bi bi-cart-check"></i>Record sale</a><a class="nav-link" href="stock-in.php"><i class="bi bi-box-arrow-in-down"></i>Receive stock</a><a class="nav-link" href="activity.php"><i class="bi bi-clock-history"></i>Stock activity</a></aside><main class="app-main p-4 p-lg-5"><div class="mb-4"><div class="eyebrow mb-2">Point of sale</div><h1 class="h2 fw-bold mb-1">Record a sale</h1><p class="muted mb-0">Capture customer details and automatically deduct sold items from inventory.</p></div><?php if($error):?><div class="alert alert-danger"><?=e($error)?></div><?php endif;?><?php if($success):?><div class="alert alert-success"><?=e($success)?></div><?php endif;?><section class="panel p-3 p-lg-4 mb-4"><h2 class="h5 fw-bold mb-3">Customer &amp; sale details</h2><form method="post"><input type="hidden" name="csrf" value="<?=e($_SESSION['csrf'])?>"><div class="row g-3"><div class="col-md-6"><label class="form-label">Customer full name *</label><input class="form-control" name="customer_name" required></div><div class="col-md-6"><label class="form-label">Phone number</label><input class="form-control" name="customer_phone" type="tel" placeholder="+255..."></div><div class="col-md-6"><label class="form-label">Product *</label><select class="form-select" name="product_id" id="product" required><option value="">Choose product</option><?php foreach($products as $p):?><option value="<?=(int)$p['id']?>" data-price="<?=e($p['price'])?>" data-stock="<?=(int)$p['quantity']?>"><?=e($p['name'].' ('.$p['sku'].') — stock: '.$p['quantity'])?></option><?php endforeach;?></select></div><div class="col-md-3"><label class="form-label">Quantity *</label><input class="form-control" type="number" name="quantity" min="1" value="1" required></div><div class="col-md-3"><label class="form-label">Unit price (TZS)</label><input class="form-control" id="price" readonly placeholder="Select product"></div><div class="col-12"><label class="form-label">Notes / payment reference</label><input class="form-control" name="notes" placeholder="Optional notes"></div><div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2"><div class="small muted" id="stockHint">Choose a product to see available stock.</div><button class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Save sale &amp; update stock</button></div></div></form></section><section class="panel p-3 p-lg-4"><h2 class="h5 fw-bold mb-3">Recent sales</h2><div class="table-responsive"><table class="table"><thead><tr><th>Date</th><th>Customer</th><th>Product</th><th>Qty</th><th>Total</th><th>Recorded by</th></tr></thead><tbody><?php foreach($sales as $s):?><tr><td><?=e(date('d M Y H:i',strtotime($s['created_at'])))?></td><td><?=e($s['customer_name'])?><div class="muted"><?=e($s['customer_phone'])?></div></td><td><?=e($s['product_name'])?></td><td><?= (int)$s['quantity']?></td><td>TZS <?=number_format((float)$s['total'],2)?></td><td><?=e($s['username'])?></td></tr><?php endforeach;?><?php if(!$sales):?><tr><td colspan="6" class="text-center muted py-4">No sales recorded yet.</td></tr><?php endif;?></tbody></table></div></section></main></div><script>const sel=document.getElementById('product');function updateProduct(){const o=sel.options[sel.selectedIndex];document.getElementById('price').value=o.dataset.price?'TZS '+Number(o.dataset.price).toLocaleString():' ';document.getElementById('stockHint').textContent=o.dataset.stock!==undefined?'Available stock: '+o.dataset.stock:'Choose a product to see available stock.'}sel.addEventListener('change',updateProduct);</script></body></html>
