@@ -9,7 +9,7 @@ session_start();
 $configFile = __DIR__ . '/config.php';
 if (!file_exists($configFile)) {
     http_response_code(503);
-    echo '<h1>Stockwise setup required</h1><p>Copy config.example.php to config.php, add your InfinityFree MySQL credentials, then import database.sql using phpMyAdmin.</p>';
+    echo '<h1>Stockwise setup required</h1><p><a href="setup.php">Open the database configuration page</a> to connect your InfinityFree MySQL database. Import database.sql in phpMyAdmin first.</p>';
     exit;
 }
 $config = require $configFile;
