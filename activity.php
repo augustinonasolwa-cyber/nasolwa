@@ -96,4 +96,34 @@ body{background-image:url('https://images.ctfassets.net/zuzzsqg9enty/5m2O1WbdJlc
  .login-shell{min-height:calc(100vh - 58px)!important;padding:18px!important}
 }
 
+
+/* True transparent glass: keep the warehouse photo clearly visible behind panels. */
+.side-navigation{
+ background:rgba(255,255,255,.045)!important;
+ border-color:rgba(255,255,255,.18)!important;
+ backdrop-filter:blur(7px) saturate(125%)!important;
+ -webkit-backdrop-filter:blur(7px) saturate(125%)!important;
+}
+.stat-card,.content-card,.panel,.login-card,
+.app-main .card,.app-main .table-responsive{
+ background:rgba(255,255,255,.045)!important;
+ border:1px solid rgba(255,255,255,.20)!important;
+ box-shadow:0 6px 22px rgba(0,0,0,.07),inset 0 1px 0 rgba(255,255,255,.12)!important;
+ backdrop-filter:blur(7px) saturate(125%)!important;
+ -webkit-backdrop-filter:blur(7px) saturate(125%)!important;
+}
+.side-navigation .nav-link{background:rgba(255,255,255,.025)!important}
+.side-navigation .nav-link:hover,.side-navigation .nav-link.active{background:rgba(255,255,255,.13)!important}
+.side-navigation .side-note{background:rgba(255,255,255,.04)!important}
+.table{--bs-table-bg:transparent!important;--bs-table-hover-bg:rgba(255,255,255,.07)!important}
+.table thead th{background:rgba(255,255,255,.07)!important}
+.table tbody td{background:rgba(255,255,255,.015)!important}
+.form-control,.form-select{
+ background:rgba(255,255,255,.055)!important;
+ border-color:rgba(255,255,255,.24)!important;
+ backdrop-filter:blur(5px)!important;-webkit-backdrop-filter:blur(5px)!important;
+}
+.modal-content{background:rgba(255,255,255,.14)!important;backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important}
+.alert{backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important}
+
 </style></head><body><nav class="navbar navbar-dark"><div class="container-fluid px-3 px-lg-4"><a class="navbar-brand" href="index.php" aria-label="Home"><span class="brand-mark">S</span></a><div class="d-flex align-items-center gap-3"><span class="text-white-50 small d-none d-sm-inline"><i class="bi bi-person-circle me-1"></i><?=e($_SESSION['username'])?></span><form method="post" action="index.php"><button class="btn btn-sm btn-outline-light" name="logout" value="1">Sign out</button></form></div></div></nav><div class="app-shell"><aside class="side-navigation"><div class="nav-caption">WORKSPACE</div><a class="nav-link" href="index.php"><i class="bi bi-grid-1x2"></i>Dashboard</a><a class="nav-link" href="products.php"><i class="bi bi-box-seam"></i>Products &amp; inventory</a><a class="nav-link" href="sales.php"><i class="bi bi-cart-check"></i>Record sale</a><a class="nav-link" href="stock-in.php"><i class="bi bi-box-arrow-in-down"></i>Receive stock</a><a class="nav-link active" href="activity.php"><i class="bi bi-clock-history"></i>Stock activity</a></aside><main class="app-main p-4 p-lg-5"><div class="mb-4"><div class="eyebrow mb-2">Audit trail</div><h1 class="h2 fw-bold mb-1">Stock activity</h1><p class="muted mb-0">A record of stock additions, reductions and inventory edits.</p></div><div class="row g-3 mb-4"><div class="col-sm-4"><div class="panel p-3"><div class="small muted">TOTAL MOVEMENTS</div><div class="fs-3 fw-bold"><?=number_format((int)$totals['movements'])?></div></div></div><div class="col-sm-4"><div class="panel p-3"><div class="small muted">STOCK ADDITIONS</div><div class="fs-3 fw-bold text-success"><?=number_format((int)$totals['additions'])?></div></div></div><div class="col-sm-4"><div class="panel p-3"><div class="small muted">STOCK REDUCTIONS</div><div class="fs-3 fw-bold text-danger"><?=number_format((int)$totals['reductions'])?></div></div></div></div><section class="panel p-3 p-lg-4"><form class="row g-2 mb-3"><div class="col-md-9"><input class="form-control" name="q" value="<?=e($q)?>" placeholder="Search product, SKU, user or note"></div><div class="col-md-3"><button class="btn btn-primary w-100"><i class="bi bi-search me-1"></i>Search activity</button></div></form><div class="table-responsive"><table class="table"><thead><tr><th>Date &amp; time</th><th>Product</th><th>Change</th><th>New balance</th><th>Note</th><th>Updated by</th></tr></thead><tbody><?php foreach($rows as $r):?><tr><td class="text-nowrap"><?=e(date('d M Y, H:i',strtotime($r['created_at'])))?></td><td class="fw-bold"><?=e($r['name'])?><div class="muted"><?=e($r['sku'])?></div></td><td class="fw-bold <?=$r['change_qty']>0?'text-success':'text-danger'?>"><?=$r['change_qty']>0?'+':''?><?= (int)$r['change_qty']?></td><td><?= (int)$r['balance']?></td><td><?=e($r['notes']?:'—')?></td><td><?=e($r['username'])?></td></tr><?php endforeach;?><?php if(!$rows):?><tr><td colspan="6" class="text-center py-5 muted">No stock activity found.</td></tr><?php endif;?></tbody></table></div><div class="small muted">Latest <?=count($rows)?> movement(s), maximum 300.</div></section></main></div></body></html>
