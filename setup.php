@@ -43,7 +43,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 8]
             );
 
-            $config = "<?php\n// Private Stockwise database configuration. Do not publish this file.\nreturn " .
+            // Create the application tables automatically; safe to run more than once.
+            $schema = [
+                "CREATE TABLE IF NOT EXISTS users (
+                    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                    username VARCHAR(80) NOT NULL UNIQUE,
+                    password_hash VARCHAR(255) NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+                "CREATE TABLE IF NOT EXISTS products (
+                    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                    name VARCHAR(180) NOT NULL,
+                    sku VARCHAR(80) NOT NULL UNIQUE,
+                    category VARCHAR(100) DEFAULT '',
+                    quantity INT NOT NULL DEFAULT 0,
+                    price DECIMAL(12,2) NOT NULL DEFAULT 0,
+                    reorder_level INT NOT NULL DEFAULT 5,
+                    supplier VARCHAR(180) DEFAULT '',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    INDEX idx_products_name (name),
+                    INDEX idx_products_category (category)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+                "CREATE TABLE IF NOT EXISTS stock_movements (
+                    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                    product_id INT UNSIGNED NOT NULL,
+                    user_id INT UNSIGNED NOT NULL,
+                    change_qty INT NOT NULL,
+                    balance INT NOT NULL,
+                    notes VARCHAR(255) DEFAULT '',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_movement_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+                    CONSTRAINT fk_movement_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+            ];
+            foreach ($schema as $statement) {
+                $pdo->exec($statement);
+            }
+
+            $config = "<?php\\n// Private Stockwise database configuration. Do not publish this file.\\nreturn " .
                 var_export([
                     'host' => $host,
                     'database' => $database,
@@ -80,9 +118,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <h1>Database configuration</h1>
 <p class="muted">Connect Stockwise to your InfinityFree MySQL database.</p>
 <?php if ($success): ?>
-<div class="success"><strong>Database connection successful.</strong><p>Your private config.php file has been created.</p><p>Now import <strong>database.sql</strong> in phpMyAdmin, then open <a href="index.php">Stockwise</a>.</p></div>
+<div class="success"><strong>Database connection successful.</strong><p>Your private config.php file has been created.</p><p>Your database tables (users, products and stock_movements) have been created automatically. Open <a href="index.php">Stockwise</a>.</p></div>
 <?php else: ?>
-<div class="note"><strong>Before you start:</strong> Create a MySQL database in your InfinityFree Control Panel and import database.sql using phpMyAdmin. Use the MySQL hostname shown there — not ftpupload.net.</div>
+<div class="note"><strong>Before you start:</strong> Create a MySQL database in your InfinityFree Control Panel. This page will create all Stockwise tables automatically after connecting. Use the MySQL hostname shown there — not ftpupload.net.</div>
 <?php if ($error !== ''): ?><p class="error"><?=h($error)?></p><?php endif; ?>
 <form method="post" autocomplete="off">
 <input type="hidden" name="csrf" value="<?=h($_SESSION['setup_csrf'])?>">
