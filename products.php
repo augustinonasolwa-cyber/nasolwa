@@ -43,5 +43,64 @@ body{background-image:url('https://images.ctfassets.net/zuzzsqg9enty/5m2O1WbdJlc
 @media(max-width:767px){
  .app-main{margin-left:0!important;width:100%!important}
 }
+
+/* Responsive glass workspace: one layout system for desktop and phones. */
+.app-shell{
+ display:flex!important;flex-direction:row!important;align-items:stretch!important;
+ position:fixed!important;top:58px!important;left:0!important;right:0!important;bottom:0!important;
+ width:100%!important;height:auto!important;min-height:0!important;overflow:hidden!important;
+}
+.side-navigation{
+ position:relative!important;inset:auto!important;flex:0 0 238px!important;width:238px!important;
+ height:100%!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+ background:rgba(255,255,255,.13)!important;
+ border-right:1px solid rgba(255,255,255,.28)!important;
+ border-bottom:0!important;backdrop-filter:blur(24px) saturate(180%)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(180%)!important;
+}
+.app-main{
+ position:relative!important;flex:1 1 auto!important;min-width:0!important;width:auto!important;
+ height:100%!important;margin:0!important;padding:clamp(16px,3vw,40px)!important;
+ overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;
+ background:transparent!important;
+}
+.stat-card,.content-card,.panel,.login-card{
+ background:rgba(255,255,255,.13)!important;
+ border:1px solid rgba(255,255,255,.30)!important;
+ box-shadow:0 8px 32px rgba(15,35,60,.12),inset 0 1px 0 rgba(255,255,255,.22)!important;
+ backdrop-filter:blur(24px) saturate(180%)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(180%)!important;
+}
+.side-navigation .nav-link{background:rgba(255,255,255,.08)!important;color:#26384c!important}
+.side-navigation .nav-link:hover,.side-navigation .nav-link.active{background:rgba(255,255,255,.30)!important;color:#153c70!important}
+.side-navigation .side-note{background:rgba(255,255,255,.13)!important}
+.table{--bs-table-bg:transparent!important;--bs-table-hover-bg:rgba(255,255,255,.12)!important}
+.table thead th{background:rgba(255,255,255,.16)!important}
+.table tbody td{background:rgba(255,255,255,.035)!important}
+.form-control,.form-select{background:rgba(255,255,255,.22)!important;border-color:rgba(255,255,255,.38)!important;backdrop-filter:blur(12px)!important}
+.modal-content{background:rgba(245,249,255,.88)!important;backdrop-filter:blur(24px)!important;-webkit-backdrop-filter:blur(24px)!important}
+@media(max-width:767px){
+ .app-shell{flex-direction:column!important}
+ .side-navigation{
+  order:0!important;flex:0 0 58px!important;width:100%!important;height:58px!important;
+  min-height:58px!important;padding:7px 10px!important;display:flex!important;
+  flex-direction:row!important;align-items:center!important;gap:6px!important;
+  overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;
+  border-right:0!important;border-bottom:1px solid rgba(255,255,255,.28)!important;
+ }
+ .side-navigation .nav-caption,.side-navigation .side-note{display:none!important}
+ .side-navigation .nav-link{flex:0 0 auto!important;margin:0!important;padding:9px 11px!important;font-size:12px!important}
+ .app-main{
+  order:1!important;flex:1 1 auto!important;width:100%!important;height:auto!important;
+  min-height:0!important;margin:0!important;padding:16px!important;overflow-y:auto!important;
+ }
+ .stat-card{padding:13px!important}
+ .content-card,.panel{border-radius:15px!important}
+ .table-responsive{max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+ .table{min-width:620px}
+ .page-title{font-size:clamp(22px,6vw,28px)!important}
+ .login-shell{min-height:calc(100vh - 58px)!important;padding:18px!important}
+}
+
 </style></head><body><nav class="navbar navbar-dark"><div class="container-fluid px-3 px-lg-4"><a class="navbar-brand" href="index.php" aria-label="Home"><span class="brand-mark">S</span></a><div class="d-flex align-items-center gap-3"><span class="text-white-50 small d-none d-sm-inline"><i class="bi bi-person-circle me-1"></i><?=e($_SESSION['username'])?></span><form method="post" action="index.php"><button class="btn btn-sm btn-outline-light" name="logout" value="1">Sign out</button></form></div></div></nav><div class="app-shell"><aside class="side-navigation"><div class="nav-caption">WORKSPACE</div><a class="nav-link" href="index.php"><i class="bi bi-grid-1x2"></i>Dashboard</a><a class="nav-link active" href="products.php"><i class="bi bi-box-seam"></i>Products &amp; inventory</a><a class="nav-link" href="sales.php"><i class="bi bi-cart-check"></i>Record sale</a><a class="nav-link" href="stock-in.php"><i class="bi bi-box-arrow-in-down"></i>Receive stock</a><a class="nav-link" href="activity.php"><i class="bi bi-clock-history"></i>Stock activity</a></aside><main class="app-main p-4 p-lg-5"><div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4"><div><div class="eyebrow mb-2">Catalogue management</div><h1 class="h2 fw-bold mb-1">Products &amp; inventory</h1><p class="muted mb-0">Create products, update stock and manage suppliers.</p></div><button class="btn btn-primary" onclick="openAdd()"><i class="bi bi-plus-lg me-1"></i>Add product</button></div><section class="panel p-3 p-lg-4"><form class="row g-2 mb-3"><div class="col-md-8"><input class="form-control" name="q" value="<?=e($q)?>" placeholder="Search name, SKU or supplier"></div><div class="col-md-2"><button class="btn btn-light border w-100">Search</button></div><div class="col-md-2"><a class="btn btn-outline-secondary w-100" href="products.php">Clear</a></div></form><div class="table-responsive"><table class="table"><thead><tr><th>Product</th><th>SKU</th><th>Category</th><th>Quantity</th><th>Price</th><th>Supplier</th><th class="text-end">Actions</th></tr></thead><tbody><?php foreach($products as $p):?><tr><td class="fw-bold"><?=e($p['name'])?></td><td><?=e($p['sku'])?></td><td><?=e($p['category']?:'—')?></td><td><span class="badge rounded-pill <?=$p['quantity']<=$p['reorder_level']?'badge-low':'badge-ok'?>"><?= (int)$p['quantity']?><?=$p['quantity']<=$p['reorder_level']?' · Low':''?></span></td><td><?=e(money($p['price']))?></td><td><?=e($p['supplier']?:'—')?></td><td><div class="d-flex justify-content-end gap-1"><form method="post" class="d-flex flex-wrap justify-content-end align-items-center gap-1"><input type="hidden" name="csrf" value="<?=e($_SESSION['csrf'])?>"><input type="hidden" name="action" value="adjust"><input type="hidden" name="id" value="<?=(int)$p['id']?>"><input class="form-control form-control-sm text-center" style="width:64px;padding:5px" type="number" name="amount" min="1" value="1" aria-label="Quantity to adjust" title="Quantity to adjust"><input class="form-control form-control-sm" style="width:112px;padding:5px" name="notes" placeholder="Reason" aria-label="Reason for stock change"><button class="btn btn-sm btn-outline-danger" name="delta" value="-1" title="Remove stock"><i class="bi bi-dash-lg me-1"></i>Remove</button><button class="btn btn-sm btn-outline-success" name="delta" value="1" title="Add stock"><i class="bi bi-plus-lg me-1"></i>Add</button></form><button class="btn btn-light icon-btn" onclick='editProduct(<?=json_encode($p,JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_TAG|JSON_HEX_AMP)?>)'><i class="bi bi-pencil"></i></button><form method="post" onsubmit="return confirm('Delete this product?')"><input type="hidden" name="csrf" value="<?=e($_SESSION['csrf'])?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?=(int)$p['id']?>"><button class="btn btn-light icon-btn text-danger"><i class="bi bi-trash3"></i></button></form></div></td></tr><?php endforeach;?><?php if(!$products):?><tr><td colspan="7" class="text-center py-5 muted">No products found. Add your first product.</td></tr><?php endif;?></tbody></table></div><div class="small muted">Showing <?=count($products)?> product(s)</div></section></main></div>
 <div class="modal fade" id="productModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="post"><div class="modal-header"><h2 class="modal-title fs-5 fw-bold" id="modalTitle">Add product</h2><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><input type="hidden" name="csrf" value="<?=e($_SESSION['csrf'])?>"><input type="hidden" name="action" value="save"><input type="hidden" name="id" id="pid"><div class="row g-3"><?php foreach(['name'=>'Product name','sku'=>'SKU','category'=>'Category','quantity'=>'Quantity','price'=>'Unit price (TZS)','reorder_level'=>'Reorder level','supplier'=>'Supplier'] as $key=>$label):?><div class="col-md-6"><label class="form-label"><?=e($label)?></label><input class="form-control" name="<?=$key?>" id="p<?=$key?>" <?=$key==='name'||$key==='sku'?'required':''?> <?=$key==='quantity'||$key==='price'||$key==='reorder_level'?'type="number" min="0"':''?>></div><?php endforeach;?></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save product</button></div></form></div></div></div><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script>const modal=new bootstrap.Modal(document.getElementById('productModal'));function openAdd(){document.querySelector('#productModal form').reset();document.getElementById('pid').value='';document.getElementById('modalTitle').textContent='Add product';modal.show()}function editProduct(p){for(const k of ['id','name','sku','category','quantity','price','reorder_level','supplier'])document.getElementById('p'+k).value=p[k]??'';document.getElementById('modalTitle').textContent='Edit product';modal.show()}</script></body></html>
