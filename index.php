@@ -34,7 +34,7 @@ if($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['login'])){
  $loginError='Username or password is incorrect.';}
 }
 if(isset($_POST['logout'])){session_destroy();redirectHome();}
-$loggedIn=!empty($_SESSION['user_id']);if($loggedIn){$roleCheck=$pdo->prepare('SELECT role FROM users WHERE id=?');$roleCheck->execute([(int)$_SESSION['user_id']]);$_SESSION['role']=$roleCheck->fetchColumn()?:'user';$pdo->exec('SET @stockwise_actor_id = '.(int)$_SESSION['user_id']);}
+$loggedIn=!empty($_SESSION['user_id']);if($loggedIn){$roleCheck=$pdo->prepare('SELECT role FROM users WHERE id=?');$roleCheck->execute([(int)$_SESSION['user_id']]);$_SESSION['role']=$roleCheck->fetchColumn()?:'user';if($_SESSION['role']==='customer'){header('Location: customer.php');exit;}if($_SESSION['role']==='admin'){header('Location: admin.php');exit;}$pdo->exec('SET @stockwise_actor_id = '.(int)$_SESSION['user_id']);}
 $dashboardAvatar='';
 $navUnreadCount=0;
 if($loggedIn){
@@ -51,7 +51,7 @@ if($loggedIn){
 }
 if($loggedIn&&$_SERVER['REQUEST_METHOD']==='POST'&&!isset($_POST['logout'])){
  if(!hash_equals($_SESSION['csrf'],$_POST['csrf']??'')){http_response_code(403);exit('Invalid request token. Refresh the page.');}
- $action=$_POST['action']??'';
+ $action=$_POST['action']??'';if(in_array($action,['save','delete','adjust'],true)){http_response_code(403);exit('Tumia kurasa za Staff kwa shughuli za stock na mauzo. Usimamizi wa bidhaa ni wa Admin.');}
  if($action==='save'){
   $id=(int)($_POST['id']??0);$data=[trim($_POST['name']??''),trim($_POST['sku']??''),trim($_POST['category']??''),max(0,(int)($_POST['quantity']??0)),max(0,(float)($_POST['price']??0)),max(0,(int)($_POST['reorder_level']??5)),trim($_POST['supplier']??'')];
   if($data[0]!==''&&$data[1]!==''){
