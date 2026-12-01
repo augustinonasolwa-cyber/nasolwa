@@ -81,6 +81,65 @@ body{background-image:url('https://images.ctfassets.net/zuzzsqg9enty/5m2O1WbdJlc
 @media(max-width:767px){
  .app-main{margin-left:0!important;width:100%!important}
 }
+
+/* Responsive glass workspace: one layout system for desktop and phones. */
+.app-shell{
+ display:flex!important;flex-direction:row!important;align-items:stretch!important;
+ position:fixed!important;top:58px!important;left:0!important;right:0!important;bottom:0!important;
+ width:100%!important;height:auto!important;min-height:0!important;overflow:hidden!important;
+}
+.side-navigation{
+ position:relative!important;inset:auto!important;flex:0 0 238px!important;width:238px!important;
+ height:100%!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+ background:rgba(255,255,255,.13)!important;
+ border-right:1px solid rgba(255,255,255,.28)!important;
+ border-bottom:0!important;backdrop-filter:blur(24px) saturate(180%)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(180%)!important;
+}
+.app-main{
+ position:relative!important;flex:1 1 auto!important;min-width:0!important;width:auto!important;
+ height:100%!important;margin:0!important;padding:clamp(16px,3vw,40px)!important;
+ overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;
+ background:transparent!important;
+}
+.stat-card,.content-card,.panel,.login-card{
+ background:rgba(255,255,255,.13)!important;
+ border:1px solid rgba(255,255,255,.30)!important;
+ box-shadow:0 8px 32px rgba(15,35,60,.12),inset 0 1px 0 rgba(255,255,255,.22)!important;
+ backdrop-filter:blur(24px) saturate(180%)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(180%)!important;
+}
+.side-navigation .nav-link{background:rgba(255,255,255,.08)!important;color:#26384c!important}
+.side-navigation .nav-link:hover,.side-navigation .nav-link.active{background:rgba(255,255,255,.30)!important;color:#153c70!important}
+.side-navigation .side-note{background:rgba(255,255,255,.13)!important}
+.table{--bs-table-bg:transparent!important;--bs-table-hover-bg:rgba(255,255,255,.12)!important}
+.table thead th{background:rgba(255,255,255,.16)!important}
+.table tbody td{background:rgba(255,255,255,.035)!important}
+.form-control,.form-select{background:rgba(255,255,255,.22)!important;border-color:rgba(255,255,255,.38)!important;backdrop-filter:blur(12px)!important}
+.modal-content{background:rgba(245,249,255,.88)!important;backdrop-filter:blur(24px)!important;-webkit-backdrop-filter:blur(24px)!important}
+@media(max-width:767px){
+ .app-shell{flex-direction:column!important}
+ .side-navigation{
+  order:0!important;flex:0 0 58px!important;width:100%!important;height:58px!important;
+  min-height:58px!important;padding:7px 10px!important;display:flex!important;
+  flex-direction:row!important;align-items:center!important;gap:6px!important;
+  overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;
+  border-right:0!important;border-bottom:1px solid rgba(255,255,255,.28)!important;
+ }
+ .side-navigation .nav-caption,.side-navigation .side-note{display:none!important}
+ .side-navigation .nav-link{flex:0 0 auto!important;margin:0!important;padding:9px 11px!important;font-size:12px!important}
+ .app-main{
+  order:1!important;flex:1 1 auto!important;width:100%!important;height:auto!important;
+  min-height:0!important;margin:0!important;padding:16px!important;overflow-y:auto!important;
+ }
+ .stat-card{padding:13px!important}
+ .content-card,.panel{border-radius:15px!important}
+ .table-responsive{max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+ .table{min-width:620px}
+ .page-title{font-size:clamp(22px,6vw,28px)!important}
+ .login-shell{min-height:calc(100vh - 58px)!important;padding:18px!important}
+}
+
 </style></head><body>
 <nav class="navbar navbar-expand-lg navbar-dark"><div class="container-fluid page-wrap px-3 px-lg-4"><a class="navbar-brand d-flex align-items-center" href="index.php" aria-label="Home"><span class="brand-mark">S</span></a><?php if($loggedIn):?><div class="d-flex align-items-center gap-3"><span class="text-white-50 small d-none d-sm-inline"><i class="bi bi-person-circle me-1"></i><?=e($_SESSION['username'])?></span><form method="post"><button class="btn btn-sm btn-outline-light" name="logout" value="1"><i class="bi bi-box-arrow-right me-1"></i>Sign out</button></form></div><?php endif;?></div></nav>
 <?php if(!$loggedIn):?><main class="login-shell"><section class="login-card"><div class="login-symbol mb-4"><i class="bi bi-box-seam"></i></div><div class="eyebrow mb-2">Inventory management</div><h1 class="h3 fw-bold mb-2">Welcome back</h1><p class="muted mb-4">Sign in to your Stockwise workspace and stay in control of your stock.</p><?php if($loginError):?><div class="alert alert-danger py-2 small"><?=e($loginError)?></div><?php endif;?><form method="post"><input type="hidden" name="csrf" value="<?=e($_SESSION['csrf'])?>"><div class="mb-3"><label class="form-label">Username</label><input class="form-control" name="username" placeholder="Enter your username" required autocomplete="username"></div><div class="mb-4"><label class="form-label">Password</label><input class="form-control" type="password" name="password" placeholder="Enter your password" required autocomplete="current-password"></div><button class="btn btn-primary w-100 py-2" name="login" value="1">Sign in <i class="bi bi-arrow-right ms-1"></i></button></form><p class="small muted text-center mt-4 mb-0">First time here? <a href="create-admin.php" class="text-decoration-none fw-semibold">Create administrator account</a></p></section></main>
