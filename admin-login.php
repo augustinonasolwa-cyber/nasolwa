@@ -13,7 +13,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   $st=$pdo->prepare('SELECT id,username,password_hash,role FROM users WHERE username=? LIMIT 1');
   $st->execute([trim($_POST['username']??'')]);$u=$st->fetch();
   if($u&&($u['role']??'user')==='admin'&&password_verify((string)($_POST['password']??''),$u['password_hash'])){
-   session_regenerate_id(true);$_SESSION['user_id']=(int)$u['id'];$_SESSION['username']=$u['username'];$_SESSION['role']='admin';header('Location: index.php');exit;
+   session_regenerate_id(true);$_SESSION['user_id']=(int)$u['id'];$_SESSION['username']=$u['username'];$_SESSION['role']='admin';header('Location: admin.php');exit;
   }
   $error='Taarifa si sahihi au akaunti hii si ya Admin.';
  }
