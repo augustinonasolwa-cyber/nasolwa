@@ -12,7 +12,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 }
 $lang=$_SESSION['language']??'en';
 ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/svg+xml" href="assets/stockwise-logo.svg"><title>Settings | Stockwise</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"><style>
-.stockwise-logo{height:38px;width:auto;max-width:190px;display:block}.stockwise-login-logo{width:min(100%,280px);height:auto;display:block}@media(max-width:480px){.stockwise-logo{height:32px;max-width:155px}}
+.stockwise-logo{height:48px;width:auto;max-width:250px;display:block;background:#fff;border-radius:10px;padding:4px 9px;box-shadow:0 2px 10px rgba(0,0,0,.10)}.stockwise-login-logo{width:min(100%,340px);height:auto;display:block;margin:0 auto 8px}@media(max-width:480px){.stockwise-logo{height:42px;max-width:210px;padding:4px 7px}}
 body{background:#fff;color:#1d2939;font:14px Inter,system-ui,sans-serif}.navbar{background:linear-gradient(110deg,#10243b,#1b3658)}.brand-mark{width:34px;height:34px;border-radius:11px;background:#4dd5a4;color:#103c36;display:inline-grid;place-items:center;font-weight:900}.wrap{max-width:760px;margin:40px auto;padding:0 18px}.panel{padding:28px;border:1px solid #e9edf3;border-radius:18px;background:rgba(255,255,255,.5);box-shadow:0 8px 28px rgba(31,45,61,.07)}.form-select,.btn{border-radius:10px;padding:10px 13px}
 /* Clear current-page indicator in the navigation */
 .navbar .navbar-nav .nav-link.active,
