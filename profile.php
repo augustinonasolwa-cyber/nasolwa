@@ -1,0 +1,57 @@
+<?php
+declare(strict_types=1);
+session_start();
+if(empty($_SESSION['user_id'])){header('Location: index.php');exit;}
+$configFile=__DIR__.'/config.php';
+if(!is_file($configFile)){header('Location: setup.php');exit;}
+$config=require $configFile;
+$pdo=new PDO('mysql:host='.$config['host'].';dbname='.$config['database'].';charset=utf8mb4',$config['username'],$config['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+$columns=$pdo->query("SHOW COLUMNS FROM users LIKE 'avatar_path'")->fetch();
+if(!$columns)$pdo->exec("ALTER TABLE users ADD avatar_path VARCHAR(255) NULL");
+if(empty($_SESSION['csrf']))$_SESSION['csrf']=bin2hex(random_bytes(32));
+function e($v):string{return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
+$userId=(int)$_SESSION['user_id'];
+$st=$pdo->prepare('SELECT id,username,avatar_path,created_at FROM users WHERE id=? LIMIT 1');$st->execute([$userId]);$user=$st->fetch();
+if(!$user){session_destroy();header('Location: index.php');exit;}
+$error='';$success='';
+$uploadDir=__DIR__.'/uploads';
+if(!is_dir($uploadDir))mkdir($uploadDir,0755,true);
+$htaccess=$uploadDir.'/.htaccess';
+if(!is_file($htaccess))file_put_contents($htaccess,"Options -Indexes\n<FilesMatch \"\\.(php|phtml|php[0-9]*)$\">\nRequire all denied\n</FilesMatch>\n");
+if($_SERVER['REQUEST_METHOD']==='POST'){
+ if(!hash_equals($_SESSION['csrf'],$_POST['csrf']??'')){http_response_code(403);exit('Invalid request token. Refresh and try again.');}
+ $action=$_POST['action']??'';
+ if($action==='upload'){
+  if(!isset($_FILES['profile_picture'])||$_FILES['profile_picture']['error']!==UPLOAD_ERR_OK)$error='Choose a picture to upload.';
+  elseif($_FILES['profile_picture']['size']>3*1024*1024)$error='Picture must be 3 MB or smaller.';
+  else{
+   $tmp=$_FILES['profile_picture']['tmp_name'];$info=@getimagesize($tmp);
+   $mime=$info['mime']??'';$extensions=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'];
+   if(!$info||!isset($extensions[$mime]))$error='Use a JPG, PNG or WEBP image.';
+   else{
+    $ext=$extensions[$mime];$filename='profile_'.$userId.'.'.$ext;$target=$uploadDir.'/'.$filename;
+    foreach(['jpg','png','webp'] as $oldExt){$old=$uploadDir.'/profile_'.$userId.'.'.$oldExt;if(is_file($old))unlink($old);}
+    if(move_uploaded_file($tmp,$target)){
+     $relative='uploads/'.$filename;$pdo->prepare('UPDATE users SET avatar_path=? WHERE id=?')->execute([$relative,$userId]);$success='Profile picture updated successfully.';
+    }else $error='Could not save the picture. Check folder permissions and try again.';
+   }
+  }
+ }elseif($action==='remove'){
+  if(!empty($user['avatar_path'])){$old=__DIR__.'/'.$user['avatar_path'];if(is_file($old))unlink($old);}
+  $pdo->prepare('UPDATE users SET avatar_path=NULL WHERE id=?')->execute([$userId]);$success='Profile picture removed.';
+ }
+ $st->execute([$userId]);$user=$st->fetch();
+}
+$avatar=!empty($user['avatar_path'])&&is_file(__DIR__.'/'.$user['avatar_path'])?$user['avatar_path']:'';
+?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My Profile | Stockwise</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#fff;color:#1d2939;font:14px Inter,system-ui,sans-serif}.navbar{height:58px;background:linear-gradient(110deg,#10243b,#1b3658)}.brand-mark{width:34px;height:34px;border-radius:11px;background:#4dd5a4;color:#103c36;display:inline-grid;place-items:center;font-weight:900}.profile-wrap{max-width:760px;margin:42px auto;padding:0 18px}.profile-card{padding:30px;border:1px solid rgba(255,255,255,.7);border-radius:22px;background:rgba(255,255,255,.35);box-shadow:0 12px 35px rgba(31,45,61,.08);backdrop-filter:blur(6px)}.avatar{width:148px;height:148px;border-radius:50%;object-fit:cover;border:5px solid rgba(255,255,255,.85);background:#edf2f7}.avatar-placeholder{width:148px;height:148px;border-radius:50%;display:grid;place-items:center;background:#edf2f7;color:#8290a3;font-size:58px;border:5px solid #fff}.muted{color:#778397;font-size:13px}@media(max-width:576px){.profile-wrap{margin:22px auto}.profile-card{padding:22px}}
+</style></head><body>
+<nav class="navbar navbar-dark"><div class="container-fluid px-3 px-lg-4"><a class="navbar-brand d-flex align-items-center" href="index.php"><span class="brand-mark me-2">S</span><strong>Stockwise</strong></a><a href="index.php" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left me-1"></i>Back to dashboard</a></div></nav>
+<main class="profile-wrap"><div class="mb-3"><div class="text-uppercase small fw-bold text-primary">Account settings</div><h1 class="h3 fw-bold mt-1">My Profile</h1><p class="muted">Manage your account photo.</p></div>
+<section class="profile-card text-center">
+<div class="mb-3"><?php if($avatar):?><img class="avatar" src="<?=e($avatar)?>?v=<?=filemtime(__DIR__.'/'.$avatar)?>" alt="Profile picture"><?php else:?><div class="avatar-placeholder mx-auto"><i class="bi bi-person"></i></div><?php endif;?></div>
+<h2 class="h5 fw-bold mb-1"><?=e($user['username'])?></h2><p class="muted mb-4">Stockwise user profile</p>
+<?php if($error):?><div class="alert alert-danger"><?=e($error)?></div><?php endif;?><?php if($success):?><div class="alert alert-success"><?=e($success)?></div><?php endif;?>
+<form method="post" enctype="multipart/form-data" class="text-start mx-auto" style="max-width:430px"><input type="hidden" name="csrf" value="<?=e($_SESSION['csrf'])?>"><input type="hidden" name="action" value="upload"><label for="profile_picture" class="form-label fw-semibold">Insert or change profile picture</label><input class="form-control mb-2" id="profile_picture" name="profile_picture" type="file" accept="image/jpeg,image/png,image/webp" required><div class="muted mb-3">JPG, PNG or WEBP. Maximum size: 3 MB.</div><button class="btn btn-primary w-100" type="submit"><i class="bi bi-camera me-1"></i><?= $avatar?'Update picture':'Upload picture'?></button></form>
+<?php if($avatar):?><form method="post" class="mt-3"><input type="hidden" name="csrf" value="<?=e($_SESSION['csrf'])?>"><input type="hidden" name="action" value="remove"><button class="btn btn-outline-danger" type="submit" onclick="return confirm('Remove your profile picture?')"><i class="bi bi-trash me-1"></i>Remove picture</button></form><?php endif;?>
+</section></main></body></html>
