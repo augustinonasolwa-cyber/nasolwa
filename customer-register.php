@@ -1,0 +1,17 @@
+<?php
+declare(strict_types=1);session_start();
+$config=require __DIR__.'/config.php';$pdo=new PDO('mysql:host='.$config['host'].';dbname='.$config['database'].';charset=utf8mb4',$config['username'],$config['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+try{$pdo->exec("ALTER TABLE users MODIFY role ENUM('admin','user','customer') NOT NULL DEFAULT 'user'");}catch(Throwable $e){}
+if(empty($_SESSION['csrf']))$_SESSION['csrf']=bin2hex(random_bytes(32));
+function h($v):string{return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
+$error='';
+if($_SERVER['REQUEST_METHOD']==='POST'){
+ if(!hash_equals($_SESSION['csrf'],$_POST['csrf']??'')){http_response_code(403);exit('Invalid request token.');}
+ $surname=mb_strtoupper(trim($_POST['surname']??''),'UTF-8');$password=(string)($_POST['password']??'');$confirm=(string)($_POST['confirm']??'');
+ if(!preg_match('/^[\p{L}][\p{L} .\'-]{1,78}$/u',$surname))$error='Weka jina la ukoo sahihi.';
+ elseif(strlen($password)<10||!preg_match('/[A-Z]/',$password)||!preg_match('/[a-z]/',$password)||!preg_match('/[0-9]/',$password)||!preg_match('/[^A-Za-z0-9]/',$password))$error='Password iwe na angalau herufi 10, uppercase, lowercase, namba na alama maalum.';
+ elseif($password!==$confirm)$error='Password hazifanani.';
+ else{$st=$pdo->prepare('SELECT id FROM users WHERE username=? LIMIT 1');$st->execute([$surname]);if($st->fetch())$error='Jina hili la ukoo tayari limesajiliwa. Wasiliana na Admin kwa username mbadala.';
+ else{$st=$pdo->prepare("INSERT INTO users(username,password_hash,role) VALUES(?,?,'customer')");$st->execute([$surname,password_hash($password,PASSWORD_DEFAULT)]);session_regenerate_id(true);$_SESSION['user_id']=(int)$pdo->lastInsertId();$_SESSION['username']=$surname;$_SESSION['role']='customer';header('Location: customer.php');exit;}}
+}
+?><!doctype html><html lang="sw"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jisajili Customer | StockWise</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"></head><body class="bg-light"><main class="container py-5"><section class="card border-0 shadow-sm p-4 mx-auto" style="max-width:480px"><img src="assets/stockwise-logo.svg" style="width:220px" class="mx-auto mb-3" alt="StockWise"><h1 class="h4 fw-bold">Fungua akaunti ya Customer</h1><p class="text-secondary">Username itakuwa jina lako la ukoo kwa herufi kubwa.</p><?php if($error):?><div class="alert alert-danger"><?=h($error)?></div><?php endif;?><form method="post"><input type="hidden" name="csrf" value="<?=h($_SESSION['csrf'])?>"><label class="form-label">Jina la ukoo</label><input class="form-control mb-3" name="surname" maxlength="80" required><label class="form-label">Password</label><input class="form-control mb-3" type="password" name="password" minlength="10" required><label class="form-label">Rudia password</label><input class="form-control mb-3" type="password" name="confirm" minlength="10" required><button class="btn btn-primary w-100">Jisajili</button></form><p class="mt-3 mb-0"><a href="customer-login.php">Tayari nina akaunti? Ingia</a></p></section></main></body></html>
