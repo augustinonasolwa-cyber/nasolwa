@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 session_start();
-if(empty($_SESSION['user_id'])){header('Location: index.php');exit;}
+if(empty($_SESSION['user_id'])){header('Location: index.php');exit;}$roleGate=require __DIR__.'/config.php';$roleDb=new PDO('mysql:host='.$roleGate['host'].';dbname='.$roleGate['database'].';charset=utf8mb4',$roleGate['username'],$roleGate['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);$roleStmt=$roleDb->prepare('SELECT role FROM users WHERE id=?');$roleStmt->execute([(int)$_SESSION['user_id']]);$activeRole=$roleStmt->fetchColumn();if(!in_array($activeRole,['admin','user'],true)){header('Location: customer.php');exit;}
 $configFile=__DIR__.'/config.php';
 if(!is_file($configFile)){header('Location: setup.php');exit;}
 $config=require $configFile;
