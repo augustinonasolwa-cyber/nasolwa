@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);session_start();
-if(empty($_SESSION['user_id'])){header('Location: index.php');exit;}
+if(empty($_SESSION['user_id'])){header('Location: admin-login.php');exit;}
 $config=require __DIR__.'/config.php';$pdo=new PDO('mysql:host='.$config['host'].';dbname='.$config['database'].';charset=utf8mb4',$config['username'],$config['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
 $me=$pdo->prepare('SELECT role FROM users WHERE id=?');$me->execute([(int)$_SESSION['user_id']]);$role=$me->fetchColumn();$_SESSION['role']=$role?:'user';
 if($role!=='admin'){http_response_code(403);exit('Access denied. Administrator permission required.');}
