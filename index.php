@@ -17,9 +17,9 @@ $pdo->exec("UPDATE users SET role='admin' WHERE id=(SELECT first_id FROM (SELECT
 $pdo->exec("CREATE TABLE IF NOT EXISTS notifications(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,admin_id INT UNSIGNED NOT NULL,actor_id INT UNSIGNED NULL,event_type VARCHAR(50) NOT NULL,message VARCHAR(255) NOT NULL,is_read TINYINT(1) NOT NULL DEFAULT 0,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,INDEX idx_notifications_admin_read(admin_id,is_read,created_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 $pdo->exec("CREATE TABLE IF NOT EXISTS online_orders(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,order_number VARCHAR(32) NOT NULL UNIQUE,customer_name VARCHAR(160) NOT NULL,customer_phone VARCHAR(50) NOT NULL,customer_email VARCHAR(160) DEFAULT '',delivery_address VARCHAR(255) NOT NULL,notes VARCHAR(500) DEFAULT '',items_json LONGTEXT NOT NULL,total DECIMAL(12,2) NOT NULL,status ENUM('pending','confirmed','rejected','completed') NOT NULL DEFAULT 'pending',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,INDEX idx_orders_status(status,created_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 try{$pdo->exec("CREATE TRIGGER stockwise_stock_notice AFTER INSERT ON stock_movements FOR EACH ROW INSERT INTO notifications(admin_id,actor_id,event_type,message) SELECT id,NEW.user_id,'stock_change',CONCAT('Stock imebadilika: ',(SELECT name FROM products WHERE id=NEW.product_id),' (',IF(NEW.change_qty>0,'+',''),NEW.change_qty,'). ',COALESCE(NEW.notes,'')) FROM users WHERE role='admin'");}catch(Throwable $ignored){}
-try{$pdo->exec("CREATE TRIGGER stockwise_product_add AFTER INSERT ON products FOR EACH ROW INSERT INTO notifications(admin_id,actor_id,event_type,message) SELECT id,NULL,'product_added',CONCAT('Bidhaa mpya imeongezwa: ',NEW.name) FROM users WHERE role='admin'");}catch(Throwable $ignored){}
-try{$pdo->exec("CREATE TRIGGER stockwise_product_edit AFTER UPDATE ON products FOR EACH ROW INSERT INTO notifications(admin_id,actor_id,event_type,message) SELECT id,NULL,'product_updated',CONCAT('Bidhaa imebadilishwa: ',NEW.name) FROM users WHERE role='admin'");}catch(Throwable $ignored){}
-try{$pdo->exec("CREATE TRIGGER stockwise_product_delete AFTER DELETE ON products FOR EACH ROW INSERT INTO notifications(admin_id,actor_id,event_type,message) SELECT id,NULL,'product_deleted',CONCAT('Bidhaa imefutwa: ',OLD.name) FROM users WHERE role='admin'");}catch(Throwable $ignored){}
+try{$pdo->exec("CREATE TRIGGER stockwise_product_add AFTER INSERT ON products FOR EACH ROW INSERT INTO notifications(admin_id,actor_id,event_type,message) SELECT id,NULLIF(@stockwise_actor_id,0),'product_added',CONCAT('Bidhaa mpya imeongezwa: ',NEW.name) FROM users WHERE role='admin'");}catch(Throwable $ignored){}
+try{$pdo->exec("CREATE TRIGGER stockwise_product_edit AFTER UPDATE ON products FOR EACH ROW INSERT INTO notifications(admin_id,actor_id,event_type,message) SELECT id,NULLIF(@stockwise_actor_id,0),'product_updated',CONCAT('Bidhaa imebadilishwa: ',NEW.name) FROM users WHERE role='admin'");}catch(Throwable $ignored){}
+try{$pdo->exec("CREATE TRIGGER stockwise_product_delete AFTER DELETE ON products FOR EACH ROW INSERT INTO notifications(admin_id,actor_id,event_type,message) SELECT id,NULLIF(@stockwise_actor_id,0),'product_deleted',CONCAT('Bidhaa imefutwa: ',OLD.name) FROM users WHERE role='admin'");}catch(Throwable $ignored){}
 
 }catch(Throwable $e){http_response_code(500);exit('Database connected, but table setup failed. Check MySQL permissions.');}
 if(empty($_SESSION['csrf']))$_SESSION['csrf']=bin2hex(random_bytes(32));
@@ -34,7 +34,7 @@ if($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['login'])){
  $loginError='Username or password is incorrect.';}
 }
 if(isset($_POST['logout'])){session_destroy();redirectHome();}
-$loggedIn=!empty($_SESSION['user_id']);if($loggedIn){$roleCheck=$pdo->prepare('SELECT role FROM users WHERE id=?');$roleCheck->execute([(int)$_SESSION['user_id']]);$_SESSION['role']=$roleCheck->fetchColumn()?:'user';}
+$loggedIn=!empty($_SESSION['user_id']);if($loggedIn){$roleCheck=$pdo->prepare('SELECT role FROM users WHERE id=?');$roleCheck->execute([(int)$_SESSION['user_id']]);$_SESSION['role']=$roleCheck->fetchColumn()?:'user';$pdo->exec('SET @stockwise_actor_id = '.(int)$_SESSION['user_id']);}
 $dashboardAvatar='';
 if($loggedIn){
  try{
