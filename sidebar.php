@@ -2,10 +2,10 @@
 // Shared StockWise navigation for every signed-in account.
 if(session_status()!==PHP_SESSION_ACTIVE)session_start();
 $swConfig=require __DIR__.'/config.php';
-$swDb=new PDO('mysql:host='.$swConfig['host'].';dbname='.$swConfig['database'].';charset=utf8mb4',$swConfig['username'],$swConfig['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
-try{$swDb->exec('ALTER TABLE users ADD COLUMN avatar_path VARCHAR(255) NULL');}catch(Throwable $e){}
-$swStmt=$swDb->prepare('SELECT username,role,avatar_path FROM users WHERE id=? LIMIT 1');
-try{$swStmt->execute([(int)($_SESSION['user_id']??0)]);$swUser=$swStmt->fetch()?:[];}catch(Throwable $e){$swUser=[];}
+$swDb=(isset($pdo)&&$pdo instanceof PDO)?$pdo:new PDO('mysql:host='.$swConfig['host'].';dbname='.$swConfig['database'].';charset=utf8mb4',$swConfig['username'],$swConfig['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+$swUser=[];
+try{$swStmt=$swDb->prepare('SELECT username,role,avatar_path FROM users WHERE id=? LIMIT 1');$swStmt->execute([(int)($_SESSION['user_id']??0)]);$swUser=$swStmt->fetch()?:[];}
+catch(Throwable $e){try{$swStmt=$swDb->prepare('SELECT username,role FROM users WHERE id=? LIMIT 1');$swStmt->execute([(int)($_SESSION['user_id']??0)]);$swUser=$swStmt->fetch()?:[];}catch(Throwable $ignored){$swUser=[];}}
 $swRole=$swUser['role']??($_SESSION['role']??'user');$swName=$swUser['username']??($_SESSION['username']??'User');$swAvatar=!empty($swUser['avatar_path'])&&is_file(__DIR__.'/'.$swUser['avatar_path'])?$swUser['avatar_path']:'';
 $swCurrent=basename($_SERVER['PHP_SELF']??'');
 $swItems=$swRole==='admin'?[['admin.php','grid-1x2','Dashibodi'],['products.php','boxes','Bidhaa'],['stock-in.php','box-arrow-in-down','Pokea Stock'],['sales.php','cart-check','Mauzo'],['activity.php','clock-history','Shughuli'],['meetings.php','camera-video','Vikao'],['shop.php','shop','Duka'],['settings.php','gear','Settings']]:($swRole==='customer'?[['customer.php','grid-1x2','Akaunti yangu'],['shop.php','shop','Duka']]:[['staff.php','grid-1x2','Dashibodi'],['products.php','boxes','Bidhaa'],['stock-in.php','box-arrow-in-down','Pokea Stock'],['sales.php','cart-check','Mauzo'],['activity.php','clock-history','Shughuli'],['meetings.php','camera-video','Vikao']]);
