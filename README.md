@@ -48,3 +48,5 @@ A web-based inventory management information system designed to help small busin
 
 ## Important notes
 This is an academic project prototype. Before production use, add role-based permissions, password reset, audit logs, stronger validation, backups, and dedicated automated tests. The stock movement table is included in the schema; detailed movement reporting can be extended in a future iteration.
+
+<!-- Deployment trigger: 2026-12-01 -->
