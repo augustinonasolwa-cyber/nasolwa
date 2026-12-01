@@ -232,6 +232,30 @@ body{color:#1d2939!important}
 .navbar a.nav-link[aria-current="page"]{position:relative;background:rgba(255,255,255,.16)!important;box-shadow:inset 0 -3px 0 #75b7ff,0 3px 12px rgba(0,0,0,.12);border-radius:8px;color:#fff!important;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.18)}
 .navbar .navbar-nav .nav-link:not(.active),.navbar a.nav-link:not(.active){transition:background .18s ease,box-shadow .18s ease}
 .navbar .navbar-nav .nav-link:not(.active):hover,.navbar a.nav-link:not(.active):hover{background:rgba(255,255,255,.09);border-radius:8px}
+
+/* Strong, consistent current-page highlight for the left workspace menu */
+.side-navigation .nav-link{position:relative;transition:background .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease}
+.side-navigation .nav-link.active,
+.side-navigation .nav-link[aria-current="page"]{
+ background:linear-gradient(105deg,#e4ecff 0%,#f2f6ff 100%)!important;
+ color:#244fc4!important;
+ font-weight:800!important;
+ box-shadow:0 5px 15px rgba(49,86,180,.16),inset 0 0 0 1px rgba(65,105,225,.13);
+}
+.side-navigation .nav-link.active::before,
+.side-navigation .nav-link[aria-current="page"]::before{
+ content:"";position:absolute;left:0;top:7px;bottom:7px;width:4px;border-radius:0 5px 5px 0;background:#4169e1;
+}
+.side-navigation .nav-link.active i,
+.side-navigation .nav-link[aria-current="page"] i{
+ color:#315bd0;background:#fff;border-radius:8px;width:29px;height:29px;display:inline-grid;place-items:center;
+ box-shadow:0 2px 7px rgba(49,86,180,.13);
+}
+.side-navigation .nav-link:not(.active):hover{background:#f4f7fc;color:#315bd0;transform:translateX(2px)}
+@media(max-width:767px){
+ .side-navigation .nav-link.active,.side-navigation .nav-link[aria-current="page"]{box-shadow:0 3px 10px rgba(49,86,180,.15),inset 0 0 0 1px rgba(65,105,225,.13)}
+ .side-navigation .nav-link.active::before,.side-navigation .nav-link[aria-current="page"]::before{left:7px;right:7px;top:auto;bottom:0;width:auto;height:3px}
+}
 </style></head><body>
 <nav class="navbar navbar-expand-lg navbar-dark"><div class="container-fluid page-wrap px-3 px-lg-4"><a class="navbar-brand d-flex align-items-center" href="index.php" aria-label="Home"><img src="assets/stockwise-logo.svg" alt="StockWise" class="stockwise-logo"></a><a class="btn btn-sm btn-outline-light ms-auto me-3" href="shop.php"><i class="bi bi-shop me-1"></i>Duka la mtandaoni</a><?php if($loggedIn):?><div class="d-flex align-items-center gap-3"><?php if(($_SESSION['role']??'user')==='admin'):?><a class="btn btn-sm btn-outline-light" href="admin.php"><i class="bi bi-bell me-1"></i>Admin</a><?php endif;?><a class="text-white-50 small text-decoration-none d-flex align-items-center gap-2" href="profile.php" title="Open profile"><?php if($dashboardAvatar):?><img src="<?=e($dashboardAvatar)?>?v=<?=filemtime(__DIR__.'/'.$dashboardAvatar)?>" alt="Profile picture" style="width:34px;height:34px;object-fit:cover;border-radius:50%;border:2px solid rgba(255,255,255,.8)"><?php else:?><i class="bi bi-person-circle fs-5"></i><?php endif;?><?=e(mb_strtoupper((string)$_SESSION['username'],'UTF-8'))?><span title="Online" aria-label="Online" style="display:inline-block;width:9px;height:9px;min-width:9px;border-radius:50%;background:#22c55e;border:1px solid #bbf7d0;box-shadow:0 0 0 3px rgba(34,197,94,.16)"></span><i class="bi bi-pencil-square small"></i></a><form method="post"><button class="btn btn-sm btn-outline-light" name="logout" value="1"><i class="bi bi-box-arrow-right me-1"></i>Sign out</button></form></div><?php endif;?></div></nav>
 <?php if(!$loggedIn):?><main class="login-shell"><section class="login-card"><div class="mb-4"><img src="assets/stockwise-logo.svg" alt="StockWise" class="stockwise-login-logo"></div><div class="eyebrow mb-2">Inventory management</div><h1 class="h3 fw-bold mb-2">Welcome back</h1><p class="muted mb-4">Sign in to your Stockwise workspace and stay in control of your stock.</p><?php if($loginError):?><div class="alert alert-danger py-2 small"><?=e($loginError)?></div><?php endif;?><form method="post"><input type="hidden" name="csrf" value="<?=e($_SESSION['csrf'])?>"><div class="mb-3"><label class="form-label">Username</label><input class="form-control" name="username" placeholder="Enter your username" required autocomplete="username"></div><div class="mb-4"><label class="form-label">Password</label><input class="form-control" type="password" name="password" placeholder="Enter your password" required autocomplete="current-password"></div><button class="btn btn-primary w-100 py-2" name="login" value="1">Sign in <i class="bi bi-arrow-right ms-1"></i></button></form><p class="small muted text-center mt-4 mb-0">First time here? <a href="create-admin.php" class="text-decoration-none fw-semibold">Create administrator account</a></p></section></main>
