@@ -6,6 +6,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
  $lang=$_POST['language']??'en';
  if(!in_array($lang,['en','sw'],true))$lang='en';
  $_SESSION['language']=$lang;
+ if($lang==='sw')setcookie('googtrans','/en/sw',['expires'=>time()+31536000,'path'=>'/','samesite'=>'Lax']);
+ else setcookie('googtrans','',['expires'=>time()-3600,'path'=>'/','samesite'=>'Lax']);
  header('Location: settings.php?changed=1');exit;
 }
 $lang=$_SESSION['language']??'en';
