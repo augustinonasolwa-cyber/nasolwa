@@ -57,7 +57,7 @@ if($loggedIn){
  $st=$pdo->prepare($sql);$st->execute($params);$products=$st->fetchAll();
  $stats=$pdo->query('SELECT COUNT(*) products,COALESCE(SUM(quantity),0) units,COALESCE(SUM(quantity*price),0) value,COALESCE(SUM(quantity<=reorder_level),0) low FROM products')->fetch();
  $categories=$pdo->query("SELECT DISTINCT category FROM products WHERE category<>'' ORDER BY category")->fetchAll(PDO::FETCH_COLUMN);
- $recent=$pdo->query('SELECT sm.*,p.name,p.sku,u.username FROM stock_movements sm JOIN products p ON p.id=sm.product_id JOIN users u ON u.id=sm.user_id ORDER BY sm.created_at DESC LIMIT 6')->fetchAll();
+ $recent=$pdo->query('SELECT sm.*,p.name,p.sku,UPPER(u.username) AS username FROM stock_movements sm JOIN products p ON p.id=sm.product_id JOIN users u ON u.id=sm.user_id ORDER BY sm.created_at DESC LIMIT 6')->fetchAll();
 }
 ?><!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#12243a"><title>Stockwise | Inventory Management</title>
