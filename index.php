@@ -12,7 +12,7 @@ $schema=[
 "CREATE TABLE IF NOT EXISTS stock_movements(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,product_id INT UNSIGNED NOT NULL,user_id INT UNSIGNED NOT NULL,change_qty INT NOT NULL,balance INT NOT NULL,notes VARCHAR(255) DEFAULT '',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,CONSTRAINT fk_movement_product FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE CASCADE,CONSTRAINT fk_movement_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
 ];
 try{foreach($schema as $sql)$pdo->exec($sql);
-try{$pdo->exec("ALTER TABLE users ADD COLUMN role ENUM('admin','user') NOT NULL DEFAULT 'user'");}catch(Throwable $ignored){}
+try{$pdo->exec("ALTER TABLE users ADD COLUMN role ENUM('admin','user','customer') NOT NULL DEFAULT 'user'");}catch(Throwable $ignored){} try{$pdo->exec("ALTER TABLE users MODIFY role ENUM('admin','user','customer') NOT NULL DEFAULT 'user'");}catch(Throwable $ignored){}
 $pdo->exec("UPDATE users SET role='admin' WHERE id=(SELECT first_id FROM (SELECT MIN(id) first_id FROM users) first_user) AND NOT EXISTS (SELECT 1 FROM users WHERE role='admin')");
 $pdo->exec("CREATE TABLE IF NOT EXISTS notifications(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,admin_id INT UNSIGNED NOT NULL,actor_id INT UNSIGNED NULL,event_type VARCHAR(50) NOT NULL,message VARCHAR(255) NOT NULL,is_read TINYINT(1) NOT NULL DEFAULT 0,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,INDEX idx_notifications_admin_read(admin_id,is_read,created_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 $pdo->exec("CREATE TABLE IF NOT EXISTS online_orders(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,order_number VARCHAR(32) NOT NULL UNIQUE,customer_name VARCHAR(160) NOT NULL,customer_phone VARCHAR(50) NOT NULL,customer_email VARCHAR(160) DEFAULT '',delivery_address VARCHAR(255) NOT NULL,notes VARCHAR(500) DEFAULT '',items_json LONGTEXT NOT NULL,total DECIMAL(12,2) NOT NULL,status ENUM('pending','confirmed','rejected','completed') NOT NULL DEFAULT 'pending',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,INDEX idx_orders_status(status,created_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
@@ -25,7 +25,7 @@ try{$pdo->exec("CREATE TRIGGER stockwise_product_delete AFTER DELETE ON products
 if(empty($_SESSION['csrf']))$_SESSION['csrf']=bin2hex(random_bytes(32));
 function e($v):string{return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
 function money($v):string{return 'TZS '.number_format((float)$v,2);}
-function redirectHome():never{header('Location: index.php');exit;}
+function redirectHome():never{$r=$_SESSION['role']??'user';header('Location: '.($r==='admin'?'admin.php':($r==='customer'?'customer.php':'index.php')));exit;}
 $loginError='';
 if($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['login'])){
  if(!hash_equals($_SESSION['csrf'],$_POST['csrf']??'')){$loginError='Session expired. Refresh and try again.';}
