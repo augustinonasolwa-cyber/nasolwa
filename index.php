@@ -74,7 +74,7 @@ if($loggedIn){
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <style>
-.stockwise-logo{height:38px;width:auto;max-width:190px;display:block}.stockwise-login-logo{width:min(100%,280px);height:auto;display:block}@media(max-width:480px){.stockwise-logo{height:32px;max-width:155px}}
+.stockwise-logo{height:48px;width:auto;max-width:250px;display:block;background:#fff;border-radius:10px;padding:4px 9px;box-shadow:0 2px 10px rgba(0,0,0,.10)}.stockwise-login-logo{width:min(100%,340px);height:auto;display:block;margin:0 auto 8px}@media(max-width:480px){.stockwise-logo{height:42px;max-width:210px;padding:4px 7px}}
 
 :root{--navy:#14263e;--blue:#4169e1;--mint:#dff7ed;--muted:#778397;--surface:#fff;--bg:#f4f7fb}
 body{color:#1d2939;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px}
