@@ -72,6 +72,15 @@ body{background-image:url('https://images.ctfassets.net/zuzzsqg9enty/5m2O1WbdJlc
  .side-navigation{left:0;right:0;top:0;bottom:auto;height:56px;min-height:0!important;overflow-x:auto;overflow-y:hidden}
  .app-main{height:calc(100% - 56px);margin-left:0!important;margin-top:56px;overflow-y:auto}
 }
+
+/* Keep the content column beside the fixed sidebar on desktop. */
+@media(min-width:768px){
+ .side-navigation{width:238px!important}
+ .app-main{margin-left:238px!important;width:calc(100% - 238px)!important}
+}
+@media(max-width:767px){
+ .app-main{margin-left:0!important;width:100%!important}
+}
 </style></head><body>
 <nav class="navbar navbar-expand-lg navbar-dark"><div class="container-fluid page-wrap px-3 px-lg-4"><a class="navbar-brand d-flex align-items-center" href="index.php" aria-label="Home"><span class="brand-mark">S</span></a><?php if($loggedIn):?><div class="d-flex align-items-center gap-3"><span class="text-white-50 small d-none d-sm-inline"><i class="bi bi-person-circle me-1"></i><?=e($_SESSION['username'])?></span><form method="post"><button class="btn btn-sm btn-outline-light" name="logout" value="1"><i class="bi bi-box-arrow-right me-1"></i>Sign out</button></form></div><?php endif;?></div></nav>
 <?php if(!$loggedIn):?><main class="login-shell"><section class="login-card"><div class="login-symbol mb-4"><i class="bi bi-box-seam"></i></div><div class="eyebrow mb-2">Inventory management</div><h1 class="h3 fw-bold mb-2">Welcome back</h1><p class="muted mb-4">Sign in to your Stockwise workspace and stay in control of your stock.</p><?php if($loginError):?><div class="alert alert-danger py-2 small"><?=e($loginError)?></div><?php endif;?><form method="post"><input type="hidden" name="csrf" value="<?=e($_SESSION['csrf'])?>"><div class="mb-3"><label class="form-label">Username</label><input class="form-control" name="username" placeholder="Enter your username" required autocomplete="username"></div><div class="mb-4"><label class="form-label">Password</label><input class="form-control" type="password" name="password" placeholder="Enter your password" required autocomplete="current-password"></div><button class="btn btn-primary w-100 py-2" name="login" value="1">Sign in <i class="bi bi-arrow-right ms-1"></i></button></form><p class="small muted text-center mt-4 mb-0">First time here? <a href="create-admin.php" class="text-decoration-none fw-semibold">Create administrator account</a></p></section></main>
