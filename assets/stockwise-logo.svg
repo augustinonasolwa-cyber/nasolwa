@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 132" role="img" aria-labelledby="title desc"><title id="title">StockWise</title><desc id="desc">Warehouse, boxes and growth arrow</desc><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#142b48"/><stop offset="1" stop-color="#24496b"/></linearGradient></defs><rect x="5" y="6" width="118" height="118" rx="28" fill="url(#g)"/><path d="M24 53 64 29l40 24v49H24z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M34 57h60M34 68h60" stroke="#75e0b7" stroke-width="4" stroke-linecap="round"/><rect x="34" y="78" width="24" height="24" rx="3" fill="#f5a623"/><rect x="64" y="78" width="30" height="24" rx="3" fill="#75e0b7"/><path d="m43 88 6 6 11-13M70 88h17" fill="none" stroke="#142b48" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="m31 46 11-7 11 7M78 40l11-8 11 8M78 25l10-7 10 7" fill="none" stroke="#75e0b7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><text x="145" y="67" font-family="Arial,Helvetica,sans-serif" font-size="52" font-weight="800" letter-spacing="-2" fill="#142b48">Stock<tspan fill="#24a879">Wise</tspan></text><text x="148" y="96" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="600" letter-spacing="3.4" fill="#718096">MANAGE  •  TRACK  •  GROW</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 140" role="img" aria-labelledby="title desc">
+<title id="title">StockWise</title><desc id="desc">StockWise inventory management logo with warehouse, stock boxes and upward growth arrow</desc>
+<defs>
+ <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#10243b"/><stop offset="1" stop-color="#234b70"/></linearGradient>
+ <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#21c58b"/><stop offset="1" stop-color="#159b68"/></linearGradient>
+</defs>
+<g transform="translate(8 8)">
+ <rect x="0" y="0" width="124" height="124" rx="27" fill="url(#navy)"/>
+ <path d="M20 53 62 28l42 25v52H20z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+ <path d="M30 62h64M30 72h64" stroke="#8be7c3" stroke-width="3.5" stroke-linecap="round"/>
+ <rect x="31" y="82" width="25" height="18" rx="3" fill="#f4a62a"/><rect x="62" y="82" width="31" height="18" rx="3" fill="#22bd87"/>
+ <path d="m36 90 6 5 9-10M68 91h18" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="m25 45 14-8 13 7M76 35l12-8 13 7" fill="none" stroke="#8be7c3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="m72 24 15-12 3 10 20-16" fill="none" stroke="#f4a62a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="m99 6 11 0-3 11" fill="none" stroke="#f4a62a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="154" y="76" font-family="Inter,Arial,Helvetica,sans-serif" font-size="59" font-weight="850" letter-spacing="-2.2" fill="#142b48">Stock<tspan fill="#159b68">Wise</tspan></text>
+<path d="M157 94h350" stroke="#e5edf3" stroke-width="2"/>
+<text x="159" y="119" font-family="Inter,Arial,Helvetica,sans-serif" font-size="15" font-weight="700" letter-spacing="3.2" fill="#64748b">MANAGE  •  TRACK  •  GROW</text>
+</svg>
