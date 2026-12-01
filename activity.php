@@ -166,4 +166,28 @@ body{color:#1d2939!important}
 .navbar a.nav-link[aria-current="page"]{position:relative;background:rgba(255,255,255,.16)!important;box-shadow:inset 0 -3px 0 #75b7ff,0 3px 12px rgba(0,0,0,.12);border-radius:8px;color:#fff!important;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.18)}
 .navbar .navbar-nav .nav-link:not(.active),.navbar a.nav-link:not(.active){transition:background .18s ease,box-shadow .18s ease}
 .navbar .navbar-nav .nav-link:not(.active):hover,.navbar a.nav-link:not(.active):hover{background:rgba(255,255,255,.09);border-radius:8px}
+
+/* Strong, consistent current-page highlight for the left workspace menu */
+.side-navigation .nav-link{position:relative;transition:background .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease}
+.side-navigation .nav-link.active,
+.side-navigation .nav-link[aria-current="page"]{
+ background:linear-gradient(105deg,#e4ecff 0%,#f2f6ff 100%)!important;
+ color:#244fc4!important;
+ font-weight:800!important;
+ box-shadow:0 5px 15px rgba(49,86,180,.16),inset 0 0 0 1px rgba(65,105,225,.13);
+}
+.side-navigation .nav-link.active::before,
+.side-navigation .nav-link[aria-current="page"]::before{
+ content:"";position:absolute;left:0;top:7px;bottom:7px;width:4px;border-radius:0 5px 5px 0;background:#4169e1;
+}
+.side-navigation .nav-link.active i,
+.side-navigation .nav-link[aria-current="page"] i{
+ color:#315bd0;background:#fff;border-radius:8px;width:29px;height:29px;display:inline-grid;place-items:center;
+ box-shadow:0 2px 7px rgba(49,86,180,.13);
+}
+.side-navigation .nav-link:not(.active):hover{background:#f4f7fc;color:#315bd0;transform:translateX(2px)}
+@media(max-width:767px){
+ .side-navigation .nav-link.active,.side-navigation .nav-link[aria-current="page"]{box-shadow:0 3px 10px rgba(49,86,180,.15),inset 0 0 0 1px rgba(65,105,225,.13)}
+ .side-navigation .nav-link.active::before,.side-navigation .nav-link[aria-current="page"]::before{left:7px;right:7px;top:auto;bottom:0;width:auto;height:3px}
+}
 </style></head><body><nav class="navbar navbar-dark"><div class="container-fluid px-3 px-lg-4"><a class="navbar-brand" href="index.php" aria-label="Home"><img src="assets/stockwise-logo.svg" alt="StockWise" class="stockwise-logo"></a><div class="d-flex align-items-center gap-3"><a class="text-white-50 small text-decoration-none d-flex align-items-center gap-2" href="profile.php" title="Open profile"><i class="bi bi-person-circle"></i><?=e(mb_strtoupper((string)$_SESSION['username'],'UTF-8'))?><span title="Online" aria-label="Online" style="display:inline-block;width:9px;height:9px;min-width:9px;border-radius:50%;background:#22c55e;border:1px solid #bbf7d0;box-shadow:0 0 0 3px rgba(34,197,94,.16)"></span><i class="bi bi-pencil-square small"></i></a><form method="post" action="index.php"><button class="btn btn-sm btn-outline-light" name="logout" value="1">Sign out</button></form></div></div></nav><div class="app-shell"><aside class="side-navigation"><div class="nav-caption">WORKSPACE</div><a class="nav-link" href="index.php"><i class="bi bi-grid-1x2"></i>Dashboard</a><a class="nav-link" href="products.php"><i class="bi bi-box-seam"></i>Products &amp; inventory</a><a class="nav-link" href="sales.php"><i class="bi bi-cart-check"></i>Record sale</a><a class="nav-link" href="stock-in.php"><i class="bi bi-box-arrow-in-down"></i>Receive stock</a><a class="nav-link active" href="activity.php"><i class="bi bi-clock-history"></i>Stock activity</a><a class="nav-link" href="settings.php"><i class="bi bi-gear"></i>Settings</a></aside><main class="app-main p-4 p-lg-5"><div class="mb-4"><div class="eyebrow mb-2">Audit trail</div><h1 class="h2 fw-bold mb-1">Stock activity</h1><p class="muted mb-0">A record of stock additions, reductions and inventory edits.</p></div><div class="row g-3 mb-4"><div class="col-sm-4"><div class="panel p-3"><div class="small muted">TOTAL MOVEMENTS</div><div class="fs-3 fw-bold"><?=number_format((int)$totals['movements'])?></div></div></div><div class="col-sm-4"><div class="panel p-3"><div class="small muted">STOCK ADDITIONS</div><div class="fs-3 fw-bold text-success"><?=number_format((int)$totals['additions'])?></div></div></div><div class="col-sm-4"><div class="panel p-3"><div class="small muted">STOCK REDUCTIONS</div><div class="fs-3 fw-bold text-danger"><?=number_format((int)$totals['reductions'])?></div></div></div></div><section class="panel p-3 p-lg-4"><form class="row g-2 mb-3"><div class="col-md-9"><input class="form-control" name="q" value="<?=e($q)?>" placeholder="Search product, SKU, user or note"></div><div class="col-md-3"><button class="btn btn-primary w-100"><i class="bi bi-search me-1"></i>Search activity</button></div></form><div class="table-responsive"><table class="table"><thead><tr><th>Date &amp; time</th><th>Product</th><th>Change</th><th>New balance</th><th>Note</th><th>Updated by</th></tr></thead><tbody><?php foreach($rows as $r):?><tr><td class="text-nowrap"><?=e(date('d M Y, H:i',strtotime($r['created_at'])))?></td><td class="fw-bold"><?=e($r['name'])?><div class="muted"><?=e($r['sku'])?></div></td><td class="fw-bold <?=$r['change_qty']>0?'text-success':'text-danger'?>"><?=$r['change_qty']>0?'+':''?><?= (int)$r['change_qty']?></td><td><?= (int)$r['balance']?></td><td><?=e($r['notes']?:'—')?></td><td><?=e(mb_strtoupper((string)$r['username'],'UTF-8'))?></td></tr><?php endforeach;?><?php if(!$rows):?><tr><td colspan="6" class="text-center py-5 muted">No stock activity found.</td></tr><?php endif;?></tbody></table></div><div class="small muted">Latest <?=count($rows)?> movement(s), maximum 300.</div></section></main></div><script src="language.js"></script></body></html>
