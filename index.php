@@ -25,7 +25,7 @@ try{$pdo->exec("CREATE TRIGGER stockwise_product_delete AFTER DELETE ON products
 if(empty($_SESSION['csrf']))$_SESSION['csrf']=bin2hex(random_bytes(32));
 function e($v):string{return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
 function money($v):string{return 'TZS '.number_format((float)$v,2);}
-function redirectHome():never{$r=$_SESSION['role']??'user';header('Location: '.($r==='admin'?'admin.php':($r==='customer'?'customer.php':'index.php')));exit;}
+function redirectHome():never{$r=$_SESSION['role']??'user';header('Location: '.($r==='admin'?'admin.php':($r==='customer'?'customer.php':'staff.php')));exit;}
 $loginError='';
 if($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['login'])){
  if(!hash_equals($_SESSION['csrf'],$_POST['csrf']??'')){$loginError='Session expired. Refresh and try again.';}
@@ -34,7 +34,7 @@ if($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['login'])){
  $loginError='Username or password is incorrect.';}
 }
 if(isset($_POST['logout'])){session_destroy();redirectHome();}
-$loggedIn=!empty($_SESSION['user_id']);if($loggedIn){$roleCheck=$pdo->prepare('SELECT role FROM users WHERE id=?');$roleCheck->execute([(int)$_SESSION['user_id']]);$_SESSION['role']=$roleCheck->fetchColumn()?:'user';if($_SESSION['role']==='customer'){header('Location: customer.php');exit;}if($_SESSION['role']==='admin'){header('Location: admin.php');exit;}$pdo->exec('SET @stockwise_actor_id = '.(int)$_SESSION['user_id']);}
+$loggedIn=!empty($_SESSION['user_id']);if($loggedIn){$roleCheck=$pdo->prepare('SELECT role FROM users WHERE id=?');$roleCheck->execute([(int)$_SESSION['user_id']]);$_SESSION['role']=$roleCheck->fetchColumn()?:'user';if($_SESSION['role']==='customer'){header('Location: customer.php');exit;}if($_SESSION['role']==='admin'){header('Location: admin.php');exit;}if($_SESSION['role']==='user'){header('Location: staff.php');exit;}$pdo->exec('SET @stockwise_actor_id = '.(int)$_SESSION['user_id']);}
 $dashboardAvatar='';
 $navUnreadCount=0;
 if($loggedIn){
