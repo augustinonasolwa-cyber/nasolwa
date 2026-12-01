@@ -9,7 +9,7 @@ session_start();
 $configFile = __DIR__ . '/config.php';
 if (!file_exists($configFile)) {
     http_response_code(503);
-    echo '<h1>Stockwise setup required</h1><p><a href="setup.php">Open the database configuration page</a> to connect your InfinityFree MySQL database. Import database.sql in phpMyAdmin first.</p>';
+    echo '<h1>Stockwise setup required</h1><p><a href="setup.php">Open the database configuration page</a> to connect your InfinityFree MySQL database. Stockwise creates its database tables automatically.</p>';
     exit;
 }
 $config = require $configFile;
@@ -23,6 +23,47 @@ try {
 } catch (Throwable $e) {
     http_response_code(500);
     exit('Database connection failed. Check config.php and database.sql setup.');
+}
+
+/* Automatically provision required tables on first visit. */
+$schema = [
+    "CREATE TABLE IF NOT EXISTS users (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        username VARCHAR(80) NOT NULL UNIQUE,
+        password_hash VARCHAR(255) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS products (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(180) NOT NULL,
+        sku VARCHAR(80) NOT NULL UNIQUE,
+        category VARCHAR(100) DEFAULT '',
+        quantity INT NOT NULL DEFAULT 0,
+        price DECIMAL(12,2) NOT NULL DEFAULT 0,
+        reorder_level INT NOT NULL DEFAULT 5,
+        supplier VARCHAR(180) DEFAULT '',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_products_name (name),
+        INDEX idx_products_category (category)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS stock_movements (
+        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        product_id INT UNSIGNED NOT NULL,
+        user_id INT UNSIGNED NOT NULL,
+        change_qty INT NOT NULL,
+        balance INT NOT NULL,
+        notes VARCHAR(255) DEFAULT '',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT fk_movement_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+        CONSTRAINT fk_movement_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+];
+try {
+    foreach ($schema as $statement) $pdo->exec($statement);
+} catch (Throwable $e) {
+    http_response_code(500);
+    exit('Database connected, but Stockwise could not create its tables. Check MySQL user permissions.');
 }
 if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
 function e($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
