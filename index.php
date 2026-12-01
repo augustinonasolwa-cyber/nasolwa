@@ -1,133 +1,85 @@
 <?php
 declare(strict_types=1);
 session_start();
-
-/*
- * Stockwise Inventory Management
- * InfinityFree: copy config.example.php to config.php and enter your MySQL details.
- */
-$configFile = __DIR__ . '/config.php';
-if (!file_exists($configFile)) {
-    http_response_code(503);
-    echo '<h1>Stockwise setup required</h1><p><a href="setup.php">Open the database configuration page</a> to connect your InfinityFree MySQL database. Stockwise creates its database tables automatically.</p>';
-    exit;
-}
-$config = require $configFile;
-try {
-    $pdo = new PDO(
-        'mysql:host=' . $config['host'] . ';dbname=' . $config['database'] . ';charset=utf8mb4',
-        $config['username'],
-        $config['password'],
-        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]
-    );
-} catch (Throwable $e) {
-    http_response_code(500);
-    exit('Database connection failed. Check config.php and database.sql setup.');
-}
-
-/* Automatically provision required tables on first visit. */
-$schema = [
-    "CREATE TABLE IF NOT EXISTS users (
-        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-        username VARCHAR(80) NOT NULL UNIQUE,
-        password_hash VARCHAR(255) NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
-    "CREATE TABLE IF NOT EXISTS products (
-        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-        name VARCHAR(180) NOT NULL,
-        sku VARCHAR(80) NOT NULL UNIQUE,
-        category VARCHAR(100) DEFAULT '',
-        quantity INT NOT NULL DEFAULT 0,
-        price DECIMAL(12,2) NOT NULL DEFAULT 0,
-        reorder_level INT NOT NULL DEFAULT 5,
-        supplier VARCHAR(180) DEFAULT '',
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_products_name (name),
-        INDEX idx_products_category (category)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
-    "CREATE TABLE IF NOT EXISTS stock_movements (
-        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-        product_id INT UNSIGNED NOT NULL,
-        user_id INT UNSIGNED NOT NULL,
-        change_qty INT NOT NULL,
-        balance INT NOT NULL,
-        notes VARCHAR(255) DEFAULT '',
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        CONSTRAINT fk_movement_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
-        CONSTRAINT fk_movement_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+$configFile=__DIR__.'/config.php';
+if(!file_exists($configFile)){http_response_code(503);exit('<main style="font:16px Arial;padding:40px"><h1>Stockwise setup required</h1><p><a href="setup.php">Configure database</a>. Tables are created automatically.</p></main>');}
+$config=require $configFile;
+try{$pdo=new PDO('mysql:host='.$config['host'].';dbname='.$config['database'].';charset=utf8mb4',$config['username'],$config['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);}
+catch(Throwable $e){http_response_code(500);exit('Database connection failed. Check your database configuration.');}
+$schema=[
+"CREATE TABLE IF NOT EXISTS users(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,username VARCHAR(80) NOT NULL UNIQUE,password_hash VARCHAR(255) NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+"CREATE TABLE IF NOT EXISTS products(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,name VARCHAR(180) NOT NULL,sku VARCHAR(80) NOT NULL UNIQUE,category VARCHAR(100) DEFAULT '',quantity INT NOT NULL DEFAULT 0,price DECIMAL(12,2) NOT NULL DEFAULT 0,reorder_level INT NOT NULL DEFAULT 5,supplier VARCHAR(180) DEFAULT '',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,INDEX idx_products_name(name),INDEX idx_products_category(category)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+"CREATE TABLE IF NOT EXISTS stock_movements(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,product_id INT UNSIGNED NOT NULL,user_id INT UNSIGNED NOT NULL,change_qty INT NOT NULL,balance INT NOT NULL,notes VARCHAR(255) DEFAULT '',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,CONSTRAINT fk_movement_product FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE CASCADE,CONSTRAINT fk_movement_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
 ];
-try {
-    foreach ($schema as $statement) $pdo->exec($statement);
-} catch (Throwable $e) {
-    http_response_code(500);
-    exit('Database connected, but Stockwise could not create its tables. Check MySQL user permissions.');
+try{foreach($schema as $sql)$pdo->exec($sql);}catch(Throwable $e){http_response_code(500);exit('Database connected, but table setup failed. Check MySQL permissions.');}
+if(empty($_SESSION['csrf']))$_SESSION['csrf']=bin2hex(random_bytes(32));
+function e($v):string{return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
+function money($v):string{return 'TZS '.number_format((float)$v,2);}
+function redirectHome():never{header('Location: index.php');exit;}
+$loginError='';
+if($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['login'])){
+ if(!hash_equals($_SESSION['csrf'],$_POST['csrf']??'')){$loginError='Session expired. Refresh and try again.';}
+ else{$st=$pdo->prepare('SELECT id,username,password_hash FROM users WHERE username=? LIMIT 1');$st->execute([trim($_POST['username']??'')]);$u=$st->fetch();
+ if($u&&password_verify($_POST['password']??'',$u['password_hash'])){session_regenerate_id(true);$_SESSION['user_id']=$u['id'];$_SESSION['username']=$u['username'];redirectHome();}
+ $loginError='Username or password is incorrect.';}
 }
-if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
-function e($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
-function money($v): string { return 'TZS ' . number_format((float)$v, 2); }
-function go(): never { header('Location: index.php'); exit; }
-
-if (isset($_POST['login'])) {
-    $stmt = $pdo->prepare('SELECT id, username, password_hash FROM users WHERE username = ? LIMIT 1');
-    $stmt->execute([trim($_POST['username'] ?? '')]);
-    $user = $stmt->fetch();
-    if ($user && password_verify($_POST['password'] ?? '', $user['password_hash'])) {
-        session_regenerate_id(true); $_SESSION['user_id'] = $user['id']; $_SESSION['username'] = $user['username']; go();
-    }
-    $loginError = 'Username or password is incorrect.';
+if(isset($_POST['logout'])){session_destroy();redirectHome();}
+$loggedIn=!empty($_SESSION['user_id']);
+if($loggedIn&&$_SERVER['REQUEST_METHOD']==='POST'&&!isset($_POST['logout'])){
+ if(!hash_equals($_SESSION['csrf'],$_POST['csrf']??'')){http_response_code(403);exit('Invalid request token. Refresh the page.');}
+ $action=$_POST['action']??'';
+ if($action==='save'){
+  $id=(int)($_POST['id']??0);$data=[trim($_POST['name']??''),trim($_POST['sku']??''),trim($_POST['category']??''),max(0,(int)($_POST['quantity']??0)),max(0,(float)($_POST['price']??0)),max(0,(int)($_POST['reorder_level']??5)),trim($_POST['supplier']??'')];
+  if($data[0]!==''&&$data[1]!==''){
+   if($id){$old=$pdo->prepare('SELECT quantity FROM products WHERE id=?');$old->execute([$id]);$before=$old->fetchColumn();$st=$pdo->prepare('UPDATE products SET name=?,sku=?,category=?,quantity=?,price=?,reorder_level=?,supplier=? WHERE id=?');$st->execute([...$data,$id]);$delta=$data[3]-(int)$before;if($before!==false&&$delta!==0)$pdo->prepare('INSERT INTO stock_movements(product_id,user_id,change_qty,balance,notes) VALUES(?,?,?,?,?)')->execute([$id,$_SESSION['user_id'],$delta,$data[3],'Quantity changed while editing product']);}
+   else{$st=$pdo->prepare('INSERT INTO products(name,sku,category,quantity,price,reorder_level,supplier) VALUES(?,?,?,?,?,?,?)');$st->execute($data);$id=(int)$pdo->lastInsertId();if($data[3]>0)$pdo->prepare('INSERT INTO stock_movements(product_id,user_id,change_qty,balance,notes) VALUES(?,?,?,?,?)')->execute([$id,$_SESSION['user_id'],$data[3],$data[3],'Opening stock']);}
+  }redirectHome();
+ }
+ if($action==='delete'){$pdo->prepare('DELETE FROM products WHERE id=?')->execute([(int)$_POST['id']]);redirectHome();}
+ if($action==='adjust'){$id=(int)$_POST['id'];$delta=(int)$_POST['delta'];$pdo->beginTransaction();try{$st=$pdo->prepare('SELECT quantity FROM products WHERE id=? FOR UPDATE');$st->execute([$id]);$current=$st->fetchColumn();if($current===false)throw new RuntimeException();$new=max(0,(int)$current+$delta);$actual=$new-(int)$current;$pdo->prepare('UPDATE products SET quantity=? WHERE id=?')->execute([$new,$id]);if($actual!==0)$pdo->prepare('INSERT INTO stock_movements(product_id,user_id,change_qty,balance,notes) VALUES(?,?,?,?,?)')->execute([$id,$_SESSION['user_id'],$actual,$new,'Stock adjustment']);$pdo->commit();}catch(Throwable $e){$pdo->rollBack();}redirectHome();}
 }
-if (isset($_POST['logout'])) { session_destroy(); go(); }
-if (!empty($_SESSION['user_id']) && $_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['login']) && !isset($_POST['logout'])) {
-    if (!hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) { http_response_code(403); exit('Invalid request token.'); }
-    $action = $_POST['action'] ?? '';
-    if ($action === 'save') {
-        $id = (int)($_POST['id'] ?? 0);
-        $data = [trim($_POST['name'] ?? ''), trim($_POST['sku'] ?? ''), trim($_POST['category'] ?? ''), max(0,(int)($_POST['quantity'] ?? 0)), max(0,(float)($_POST['price'] ?? 0)), max(0,(int)($_POST['reorder_level'] ?? 5)), trim($_POST['supplier'] ?? '')];
-        if ($data[0] !== '' && $data[1] !== '') {
-            if ($id) { $data[] = $id; $stmt=$pdo->prepare('UPDATE products SET name=?,sku=?,category=?,quantity=?,price=?,reorder_level=?,supplier=? WHERE id=?'); }
-            else { $stmt=$pdo->prepare('INSERT INTO products (name,sku,category,quantity,price,reorder_level,supplier) VALUES (?,?,?,?,?,?,?)'); }
-            $stmt->execute($data);
-        }
-        go();
-    }
-    if ($action === 'delete') { $pdo->prepare('DELETE FROM products WHERE id=?')->execute([(int)$_POST['id']]); go(); }
-    if ($action === 'adjust') {
-        $id=(int)$_POST['id']; $delta=(int)$_POST['delta'];
-        $pdo->prepare('UPDATE products SET quantity=GREATEST(0,quantity+?) WHERE id=?')->execute([$delta,$id]);
-        $p=$pdo->prepare('SELECT quantity FROM products WHERE id=?'); $p->execute([$id]); $qty=(int)$p->fetchColumn();
-        $pdo->prepare('INSERT INTO stock_movements (product_id,user_id,change_qty,balance,notes) VALUES (?,?,?,?,?)')->execute([$id,$_SESSION['user_id'],$delta,$qty,'Manual stock adjustment']);
-        go();
-    }
-}
-$loggedIn = !empty($_SESSION['user_id']);
-if ($loggedIn) {
-    $q=trim($_GET['q'] ?? ''); $category=trim($_GET['category'] ?? '');
-    $sql='SELECT * FROM products WHERE (name LIKE ? OR sku LIKE ? OR supplier LIKE ?)';
-    $params=["%$q%","%$q%","%$q%"];
-    if ($category !== '') { $sql.=' AND category=?'; $params[]=$category; }
-    $sql.=' ORDER BY name';
-    $stmt=$pdo->prepare($sql); $stmt->execute($params); $products=$stmt->fetchAll();
-    $stats=$pdo->query('SELECT COUNT(*) products, COALESCE(SUM(quantity),0) units, COALESCE(SUM(quantity*price),0) value, COALESCE(SUM(quantity<=reorder_level),0) low FROM products')->fetch();
-    $categories=$pdo->query("SELECT DISTINCT category FROM products WHERE category<>'' ORDER BY category")->fetchAll(PDO::FETCH_COLUMN);
+if($loggedIn){
+ $q=trim($_GET['q']??'');$category=trim($_GET['category']??'');
+ $sql='SELECT * FROM products WHERE (name LIKE ? OR sku LIKE ? OR supplier LIKE ?)';$params=["%$q%","%$q%","%$q%"];
+ if($category!==''){$sql.=' AND category=?';$params[]=$category;}$sql.=' ORDER BY name';
+ $st=$pdo->prepare($sql);$st->execute($params);$products=$st->fetchAll();
+ $stats=$pdo->query('SELECT COUNT(*) products,COALESCE(SUM(quantity),0) units,COALESCE(SUM(quantity*price),0) value,COALESCE(SUM(quantity<=reorder_level),0) low FROM products')->fetch();
+ $categories=$pdo->query("SELECT DISTINCT category FROM products WHERE category<>'' ORDER BY category")->fetchAll(PDO::FETCH_COLUMN);
+ $recent=$pdo->query('SELECT sm.*,p.name,p.sku,u.username FROM stock_movements sm JOIN products p ON p.id=sm.product_id JOIN users u ON u.id=sm.user_id ORDER BY sm.created_at DESC LIMIT 6')->fetchAll();
 }
 ?><!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stockwise | Inventory Management</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#12243a"><title>Stockwise | Inventory Management</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <style>
-:root{--ink:#17212b;--muted:#718096;--line:#e6ebf0;--bg:#f5f7fa;--blue:#2855d9;--green:#16845b;--red:#c43b45}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,Arial,sans-serif}.top{background:#14243b;color:#fff;padding:17px 4%;display:flex;justify-content:space-between;align-items:center}.brand{font-size:21px;font-weight:800;letter-spacing:-.5px}.brand span{color:#70d6b1}.wrap{max-width:1240px;margin:28px auto;padding:0 20px}.sub{color:var(--muted);margin:4px 0 22px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}.card,.panel{background:#fff;border:1px solid var(--line);border-radius:13px;padding:19px;box-shadow:0 3px 12px #14243b08}.metric{font-size:25px;font-weight:800;margin-top:5px}.muted{color:var(--muted);font-size:13px}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}.input,select{border:1px solid #d9e0e8;border-radius:8px;padding:10px 12px;font:inherit;background:#fff;min-width:0}.toolbar .input{flex:1;min-width:190px}button,.btn{border:0;border-radius:8px;background:var(--blue);color:#fff;padding:10px 15px;font:600 14px inherit;cursor:pointer;text-decoration:none;display:inline-block}.secondary{background:#edf1f8;color:#27364a}.danger{background:#fff0f0;color:var(--red)}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:13px 11px;border-bottom:1px solid var(--line)}th{font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:.05em}.pill{padding:4px 9px;border-radius:20px;background:#e9f7f0;color:var(--green);font-size:12px}.pill.low{background:#fff0e9;color:#bd5b20}.actions{display:flex;gap:6px;align-items:center}.actions button{padding:6px 9px}.modal{display:none;position:fixed;inset:0;background:#101b2c88;align-items:center;justify-content:center;padding:15px}.modal.open{display:flex}.dialog{background:#fff;border-radius:14px;padding:23px;width:min(520px,100%);max-height:90vh;overflow:auto}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}.field label{font-size:13px;color:var(--muted)}.dialog h2{margin-top:0}.end{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.login{max-width:420px;margin:8vh auto}.login .field{margin:14px 0}.login input{width:100%}.alert{color:var(--red);background:#fff0f0;padding:10px;border-radius:8px}@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.wrap{margin:20px auto;padding:0 13px}.top{padding:15px}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+:root{--navy:#14263e;--blue:#4169e1;--mint:#dff7ed;--muted:#778397;--surface:#fff;--bg:#f4f7fb}
+body{background:var(--bg);color:#1d2939;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px}
+.navbar{background:linear-gradient(110deg,#10243b,#1b3658);box-shadow:0 5px 24px #10243b20}.brand-mark{width:34px;height:34px;border-radius:11px;background:#4dd5a4;color:#103c36;display:inline-grid;place-items:center;font-weight:900;margin-right:9px}.navbar-brand{font-weight:800;letter-spacing:-.5px}.navbar-brand span{color:#70dfb8}
+.page-wrap{max-width:1440px}.eyebrow{color:var(--blue);font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase}.page-title{font-weight:800;letter-spacing:-1.2px}.muted{color:var(--muted)}
+.stat-card,.content-card{border:1px solid #e9edf3;border-radius:17px;background:#fff;box-shadow:0 7px 24px #23344d08}.stat-card{padding:20px;height:100%;position:relative;overflow:hidden}.stat-icon{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:19px}.stat-value{font-size:clamp(20px,2.4vw,27px);font-weight:800;letter-spacing:-.8px;margin-top:13px}.stat-label{font-size:12px;color:var(--muted);font-weight:600}.toolbar-search{max-width:370px}.form-control,.form-select{border-color:#e0e6ee;border-radius:10px;padding:10px 12px;font-size:13px}.form-control:focus,.form-select:focus{border-color:#91a8ff;box-shadow:0 0 0 .2rem #4169e11a}.btn{border-radius:10px;font-weight:650;padding:9px 14px;font-size:13px}.btn-primary{background:var(--blue);border-color:var(--blue)}.btn-primary:hover{background:#3155c4;border-color:#3155c4}.table{margin:0;vertical-align:middle}.table thead th{background:#f8fafd;color:#8490a2;text-transform:uppercase;font-size:10px;letter-spacing:.8px;font-weight:800;padding:14px 15px;border-bottom:1px solid #edf0f5;white-space:nowrap}.table tbody td{padding:14px 15px;border-color:#f0f2f6;font-size:12px}.table tbody tr:hover{background:#fbfcff}.product-name{font-size:13px;font-weight:750}.sku{font-size:11px;color:#8792a2}.stock-pill{display:inline-flex;align-items:center;gap:5px;border-radius:30px;padding:5px 9px;font-weight:700;font-size:11px;background:#e9f8f1;color:#16835b}.stock-pill.low{background:#fff1e8;color:#c45b24}.icon-btn{width:30px;height:30px;border-radius:8px;padding:0;display:inline-grid;place-items:center}.login-shell{min-height:calc(100vh - 65px);display:grid;place-items:center;padding:25px}.login-card{width:min(430px,100%);border:1px solid #e8edf4;border-radius:22px;box-shadow:0 24px 70px #14263e12;background:white;padding:34px}.login-symbol{width:54px;height:54px;border-radius:17px;background:#e3f8ef;color:#16835b;display:grid;place-items:center;font-size:25px}.modal-content{border:0;border-radius:18px;box-shadow:0 25px 80px #10243b30}.modal-header,.modal-footer{border-color:#edf0f5}.form-label{font-size:12px;font-weight:700;color:#586579}.section-title{font-size:15px;font-weight:800}.activity-dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#3db88b;margin-right:7px}
+@media(max-width:767px){.page-title{font-size:25px}.stat-card{padding:15px}.toolbar-search{max-width:none;width:100%}.login-card{padding:25px}.navbar .container{padding-left:16px;padding-right:16px}}
 </style></head><body>
-<header class="top"><div class="brand">stock<span>wise</span></div><?php if($loggedIn): ?><form method="post"><button class="secondary" name="logout" value="1">Sign out</button></form><?php endif; ?></header>
-<?php if(!$loggedIn): ?><main class="login panel"><h1>Welcome back</h1><p class="sub">Sign in to manage your business inventory.</p><?php if(!empty($loginError)): ?><p class="alert"><?=e($loginError)?></p><?php endif; ?><form method="post"><div class="field"><label>Username</label><input class="input" name="username" required autocomplete="username"></div><div class="field"><label>Password</label><input class="input" type="password" name="password" required autocomplete="current-password"></div><button name="login" value="1" style="width:100%">Sign in</button></form><p class="muted">First time here? <a href="create-admin.php">Create the administrator account</a>.</p></main>
-<?php else: ?><main class="wrap"><h1>Inventory overview</h1><p class="sub">Monitor products, stock levels and inventory value.</p>
-<section class="stats"><div class="card"><div class="muted">Products</div><div class="metric"><?= (int)$stats['products']?></div></div><div class="card"><div class="muted">Units in stock</div><div class="metric"><?= (int)$stats['units']?></div></div><div class="card"><div class="muted">Inventory value</div><div class="metric" style="font-size:21px"><?=e(money($stats['value']))?></div></div><div class="card"><div class="muted">Low stock alerts</div><div class="metric" style="color:var(--red)"><?= (int)$stats['low']?></div></div></section>
-<div class="toolbar"><form style="display:flex;gap:8px;flex:1;flex-wrap:wrap"><input class="input" name="q" placeholder="Search name, SKU or supplier..." value="<?=e($q)?>"><select name="category"><option value="">All categories</option><?php foreach($categories as $c): ?><option <?= $category===$c?'selected':''?>><?=e($c)?></option><?php endforeach;?></select><button>Search</button></form><button onclick="openModal()">+ Add product</button><button class="secondary" onclick="exportCSV()">Export CSV</button></div>
-<section class="panel"><div class="tablewrap"><table id="products"><thead><tr><th>Product</th><th>SKU</th><th>Category</th><th>Quantity</th><th>Unit price</th><th>Stock value</th><th>Supplier</th><th>Actions</th></tr></thead><tbody>
-<?php foreach($products as $p): ?><tr><td><strong><?=e($p['name'])?></strong></td><td><?=e($p['sku'])?></td><td><?=e($p['category'])?></td><td><span class="pill <?=$p['quantity']<=$p['reorder_level']?'low':''?>"><?= (int)$p['quantity']?> <?= $p['quantity']<=$p['reorder_level']?'· Low':''?></span></td><td><?=e(money($p['price']))?></td><td><?=e(money($p['quantity']*$p['price']))?></td><td><?=e($p['supplier'])?></td><td><div class="actions"><button class="secondary" onclick='editProduct(<?=json_encode($p,JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_TAG|JSON_HEX_AMP)?>)'>Edit</button><form method="post" onsubmit="return confirm('Delete this product?')"><input type="hidden" name="csrf" value="<?=e($_SESSION['csrf'])?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?=(int)$p['id']?>"><button class="danger">Delete</button></form></div></td></tr><?php endforeach; ?>
-<?php if(!$products): ?><tr><td colspan="8" class="muted">No products found. Add your first product.</td></tr><?php endif;?></tbody></table></div></section></main>
-<div class="modal" id="modal"><div class="dialog"><h2 id="modalTitle">Add product</h2><form method="post"><input type="hidden" name="csrf" value="<?=e($_SESSION['csrf'])?>"><input type="hidden" name="action" value="save"><input type="hidden" name="id" id="pid"><div class="formgrid">
-<div class="field full"><label>Product name *</label><input class="input" name="name" id="name" required></div><div class="field"><label>SKU *</label><input class="input" name="sku" id="sku" required></div><div class="field"><label>Category</label><input class="input" name="category" id="categoryInput"></div><div class="field"><label>Quantity</label><input class="input" type="number" min="0" name="quantity" id="quantity" value="0"></div><div class="field"><label>Unit price (TZS)</label><input class="input" type="number" min="0" step=".01" name="price" id="price" value="0"></div><div class="field"><label>Reorder level</label><input class="input" type="number" min="0" name="reorder_level" id="reorder" value="5"></div><div class="field"><label>Supplier</label><input class="input" name="supplier" id="supplier"></div></div><div class="end"><button type="button" class="secondary" onclick="closeModal()">Cancel</button><button>Save product</button></div></form></div></div>
-<script>
-const modal=document.getElementById('modal');function openModal(){document.getElementById('modalTitle').textContent='Add product';document.querySelector('#modal form').reset();document.getElementById('pid').value='';modal.classList.add('open')}function closeModal(){modal.classList.remove('open')}function editProduct(p){openModal();document.getElementById('modalTitle').textContent='Edit product';for(const [k,id] of Object.entries({id:'pid',name:'name',sku:'sku',category:'categoryInput',quantity:'quantity',price:'price',reorder_level:'reorder',supplier:'supplier'}))document.getElementById(id).value=p[k]??''}modal.addEventListener('click',e=>{if(e.target===modal)closeModal()});function exportCSV(){let rows=[...document.querySelectorAll('#products tr')].map(r=>[...r.querySelectorAll('th,td')].slice(0,7).map(c=>'"'+c.innerText.replaceAll('"','""')+'"').join(','));let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='stockwise-inventory.csv';a.click();URL.revokeObjectURL(a.href)}
-</script><?php endif; ?></body></html>
+<nav class="navbar navbar-expand-lg navbar-dark"><div class="container-fluid page-wrap px-3 px-lg-4"><a class="navbar-brand d-flex align-items-center" href="index.php"><span class="brand-mark">S</span>stock<span>wise</span></a><?php if($loggedIn):?><div class="d-flex align-items-center gap-3"><span class="text-white-50 small d-none d-sm-inline"><i class="bi bi-person-circle me-1"></i><?=e($_SESSION['username'])?></span><form method="post"><button class="btn btn-sm btn-outline-light" name="logout" value="1"><i class="bi bi-box-arrow-right me-1"></i>Sign out</button></form></div><?php endif;?></div></nav>
+<?php if(!$loggedIn):?><main class="login-shell"><section class="login-card"><div class="login-symbol mb-4"><i class="bi bi-box-seam"></i></div><div class="eyebrow mb-2">Inventory management</div><h1 class="h3 fw-bold mb-2">Welcome back</h1><p class="muted mb-4">Sign in to your Stockwise workspace and stay in control of your stock.</p><?php if($loginError):?><div class="alert alert-danger py-2 small"><?=e($loginError)?></div><?php endif;?><form method="post"><input type="hidden" name="csrf" value="<?=e($_SESSION['csrf'])?>"><div class="mb-3"><label class="form-label">Username</label><input class="form-control" name="username" placeholder="Enter your username" required autocomplete="username"></div><div class="mb-4"><label class="form-label">Password</label><input class="form-control" type="password" name="password" placeholder="Enter your password" required autocomplete="current-password"></div><button class="btn btn-primary w-100 py-2" name="login" value="1">Sign in <i class="bi bi-arrow-right ms-1"></i></button></form><p class="small muted text-center mt-4 mb-0">First time here? <a href="create-admin.php" class="text-decoration-none fw-semibold">Create administrator account</a></p></section></main>
+<?php else:?><main class="container-fluid page-wrap px-3 px-lg-4 py-4 py-lg-5">
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4"><div><div class="eyebrow mb-2">Business overview</div><h1 class="page-title h2 mb-1">Inventory dashboard</h1><p class="muted mb-0">Here's what's happening with your inventory today.</p></div><div class="small muted"><i class="bi bi-calendar3 me-1"></i><?=date('D, d M Y')?></div></div>
+<div class="row g-3 mb-4">
+<div class="col-6 col-xl-3"><div class="stat-card"><div class="d-flex justify-content-between align-items-center"><span class="stat-label">TOTAL PRODUCTS</span><span class="stat-icon" style="background:#edf2ff;color:#4169e1"><i class="bi bi-boxes"></i></span></div><div class="stat-value"><?=number_format((int)$stats['products'])?></div><div class="small muted mt-1">Unique items in catalogue</div></div></div>
+<div class="col-6 col-xl-3"><div class="stat-card"><div class="d-flex justify-content-between align-items-center"><span class="stat-label">UNITS IN STOCK</span><span class="stat-icon" style="background:#e8f8f1;color:#16835b"><i class="bi bi-stack"></i></span></div><div class="stat-value"><?=number_format((int)$stats['units'])?></div><div class="small muted mt-1">Total available quantity</div></div></div>
+<div class="col-6 col-xl-3"><div class="stat-card"><div class="d-flex justify-content-between align-items-center"><span class="stat-label">INVENTORY VALUE</span><span class="stat-icon" style="background:#fff4e8;color:#c47b28"><i class="bi bi-wallet2"></i></span></div><div class="stat-value fs-4"><?=e(money($stats['value']))?></div><div class="small muted mt-1">Current stock at unit cost</div></div></div>
+<div class="col-6 col-xl-3"><div class="stat-card"><div class="d-flex justify-content-between align-items-center"><span class="stat-label">LOW STOCK ALERTS</span><span class="stat-icon" style="background:#fff0f0;color:#cf4b53"><i class="bi bi-exclamation-triangle"></i></span></div><div class="stat-value" style="color:#cf4b53"><?=number_format((int)$stats['low'])?></div><div class="small muted mt-1">At or below reorder level</div></div></div>
+</div>
+<div class="content-card p-3 p-lg-4 mb-4"><div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3"><div><h2 class="section-title mb-1">Product inventory</h2><p class="muted small mb-0">Manage products, quantities and suppliers.</p></div><button class="btn btn-primary" onclick="openAdd()"><i class="bi bi-plus-lg me-1"></i> Add product</button></div>
+<form class="row g-2 align-items-center mb-3"><div class="col-12 col-md"><div class="input-group"><span class="input-group-text bg-white border-end-0" style="border-color:#e0e6ee;border-radius:10px 0 0 10px"><i class="bi bi-search muted"></i></span><input class="form-control border-start-0" style="border-radius:0 10px 10px 0" name="q" placeholder="Search product, SKU or supplier..." value="<?=e($q)?>"></div></div><div class="col-8 col-md-3"><select class="form-select" name="category"><option value="">All categories</option><?php foreach($categories as $c):?><option value="<?=e($c)?>" <?=$category===$c?'selected':''?>><?=e($c)?></option><?php endforeach;?></select></div><div class="col-4 col-md-auto d-grid"><button class="btn btn-light border"><i class="bi bi-funnel me-1"></i>Filter</button></div><div class="col-12 col-md-auto"><button type="button" onclick="exportCSV()" class="btn btn-outline-secondary w-100"><i class="bi bi-download me-1"></i>Export CSV</button></div></form>
+<div class="table-responsive"><table class="table" id="products"><thead><tr><th>Product</th><th>SKU</th><th>Category</th><th>Quantity</th><th>Unit price</th><th>Stock value</th><th>Supplier</th><th class="text-end">Actions</th></tr></thead><tbody>
+<?php foreach($products as $p):?><tr><td><div class="product-name"><?=e($p['name'])?></div><div class="sku">Product #<?= (int)$p['id']?></div></td><td class="fw-semibold"><?=e($p['sku'])?></td><td><?=e($p['category']?:'—')?></td><td><span class="stock-pill <?=$p['quantity']<=$p['reorder_level']?'low':''?>"><i class="bi bi-circle-fill" style="font-size:6px"></i><?=number_format((int)$p['quantity'])?><?=$p['quantity']<=$p['reorder_level']?' · Low':''?></span></td><td><?=e(money($p['price']))?></td><td class="fw-semibold"><?=e(money($p['quantity']*$p['price']))?></td><td><?=e($p['supplier']?:'—')?></td><td><div class="d-flex justify-content-end gap-1"><form method="post" class="d-flex gap-1"><input type="hidden" name="csrf" value="<?=e($_SESSION['csrf'])?>"><input type="hidden" name="action" value="adjust"><input type="hidden" name="id" value="<?=(int)$p['id']?>"><button class="btn btn-light icon-btn" name="delta" value="-1" title="Remove one unit"><i class="bi bi-dash"></i></button><button class="btn btn-light icon-btn" name="delta" value="1" title="Add one unit"><i class="bi bi-plus"></i></button></form><button class="btn btn-light icon-btn" onclick='editProduct(<?=json_encode($p,JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_TAG|JSON_HEX_AMP)?>)' title="Edit"><i class="bi bi-pencil"></i></button><form method="post" onsubmit="return confirm('Delete this product permanently?')"><input type="hidden" name="csrf" value="<?=e($_SESSION['csrf'])?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?=(int)$p['id']?>"><button class="btn btn-light icon-btn text-danger" title="Delete"><i class="bi bi-trash3"></i></button></form></div></td></tr><?php endforeach;?>
+<?php if(!$products):?><tr><td colspan="8" class="text-center py-5"><div class="fs-2 muted mb-2"><i class="bi bi-inbox"></i></div><div class="fw-semibold">No products found</div><div class="muted small">Try another search or add your first product.</div></td></tr><?php endif;?></tbody></table></div><div class="d-flex justify-content-between align-items-center pt-3"><span class="small muted">Showing <?=count($products)?> product(s)</span><span class="small muted"><i class="bi bi-shield-check me-1 text-success"></i>Inventory data is up to date</span></div></div>
+<div class="content-card p-3 p-lg-4"><div class="d-flex justify-content-between align-items-center mb-3"><div><h2 class="section-title mb-1">Recent stock activity</h2><p class="muted small mb-0">Latest inventory quantity changes.</p></div><span class="badge rounded-pill text-bg-light"><?=count($recent)?> recent</span></div><?php if(!$recent):?><p class="muted small mb-0">No stock movements recorded yet. Changes to product quantities will appear here.</p><?php else:?><div class="table-responsive"><table class="table"><thead><tr><th>Product</th><th>Change</th><th>New balance</th><th>Updated by</th><th>Date</th></tr></thead><tbody><?php foreach($recent as $r):?><tr><td><div class="product-name"><?=e($r['name'])?></div><div class="sku"><?=e($r['sku'])?></div></td><td class="<?=$r['change_qty']>0?'text-success':'text-danger'?> fw-bold"><?=$r['change_qty']>0?'+':''?><?= (int)$r['change_qty']?></td><td><?= (int)$r['balance']?></td><td><?=e($r['username'])?></td><td class="muted"><?=e(date('d M Y, H:i',strtotime($r['created_at'])))?></td></tr><?php endforeach;?></tbody></table></div><?php endif;?></div>
+</main>
+<div class="modal fade" id="productModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="post"><div class="modal-header px-4 py-3"><div><div class="eyebrow mb-1">Inventory item</div><h2 class="modal-title fs-5 fw-bold" id="modalTitle">Add new product</h2></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body p-4"><input type="hidden" name="csrf" value="<?=e($_SESSION['csrf'])?>"><input type="hidden" name="action" value="save"><input type="hidden" name="id" id="pid"><div class="row g-3"><div class="col-12"><label class="form-label">Product name *</label><input class="form-control" name="name" id="pname" required maxlength="180" placeholder="e.g. Wireless keyboard"></div><div class="col-md-6"><label class="form-label">SKU *</label><input class="form-control" name="sku" id="psku" required maxlength="80" placeholder="e.g. KEY-001"></div><div class="col-md-6"><label class="form-label">Category</label><input class="form-control" name="category" id="pcategory" maxlength="100" placeholder="e.g. Electronics"></div><div class="col-md-6"><label class="form-label">Quantity</label><input class="form-control" type="number" min="0" name="quantity" id="pquantity" value="0"></div><div class="col-md-6"><label class="form-label">Unit price (TZS)</label><input class="form-control" type="number" min="0" step=".01" name="price" id="pprice" value="0"></div><div class="col-md-6"><label class="form-label">Reorder level</label><input class="form-control" type="number" min="0" name="reorder_level" id="preorder" value="5"></div><div class="col-md-6"><label class="form-label">Supplier</label><input class="form-control" name="supplier" id="psupplier" maxlength="180" placeholder="Supplier name"></div></div></div><div class="modal-footer px-4 py-3"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary px-4"><i class="bi bi-check2 me-1"></i>Save product</button></div></form></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script>
+const productModal=new bootstrap.Modal(document.getElementById('productModal'));
+function openAdd(){document.querySelector('#productModal form').reset();document.getElementById('pid').value='';document.getElementById('modalTitle').textContent='Add new product';productModal.show()}
+function editProduct(p){document.querySelector('#productModal form').reset();document.getElementById('modalTitle').textContent='Edit product';const fields={id:'pid',name:'pname',sku:'psku',category:'pcategory',quantity:'pquantity',price:'pprice',reorder_level:'preorder',supplier:'psupplier'};for(const [key,id] of Object.entries(fields))document.getElementById(id).value=p[key]??'';productModal.show()}
+function exportCSV(){const rows=[...document.querySelectorAll('#products tr')].map(row=>[...row.querySelectorAll('th,td')].slice(0,7).map(cell=>'"'+cell.innerText.replaceAll('"','""').trim()+'"').join(','));const blob=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='stockwise-inventory.csv';a.click();URL.revokeObjectURL(url)}
+</script><?php endif;?></body></html>
